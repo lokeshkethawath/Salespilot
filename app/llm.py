@@ -1,7 +1,7 @@
 """Model access layer.
 
 - One backend per provider family (Anthropic native SDK; OpenAI-compatible
-  HTTP for OpenAI/Gemini; a Mock backend so the app runs without any key).
+  HTTP for OpenAI/Gemini/Groq; a Mock backend so the app runs without any key).
 - Every call is logged to `llm_calls` with tokens, cost, latency, success.
 - Failure simulation (admin toggle) raises before the network call so the
   demo can show recovery: primary model -> fast model -> safe canned reply.
@@ -13,6 +13,9 @@ import time
 import httpx
 
 from . import config, db
+
+
+MAX_RETRY_WAIT_S = float(config.os.getenv("LLM_MAX_RETRY_WAIT_S", "10"))
 
 
 class LLMError(Exception):
@@ -138,6 +141,9 @@ class OpenAICompatBackend:
         if provider == "gemini":
             self.base = "https://generativelanguage.googleapis.com/v1beta/openai"
             self.key = config.os.getenv("GEMINI_API_KEY")
+        elif provider == "groq":
+            self.base = "https://api.groq.com/openai/v1"
+            self.key = config.os.getenv("GROQ_API_KEY")
         else:
             self.base = config.os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
             self.key = config.os.getenv("OPENAI_API_KEY")
@@ -158,10 +164,21 @@ class OpenAICompatBackend:
                                    headers={"Authorization": f"Bearer {self.key}"})
                 if r.status_code in (429, 500, 502, 503, 504):
                     last = f"http_{r.status_code}"
-                    time.sleep(1.5 * (attempt + 1))
+                    # Rate limits: wait as long as the provider asks (Retry-After), capped so a
+                    # live chat isn't stuck; the caller then falls back to the other model.
+                    try:
+                        wait = float(r.headers.get("retry-after", ""))
+                    except ValueError:
+                        wait = 1.5 * (attempt + 1)
+                    time.sleep(min(max(wait, 0.5), MAX_RETRY_WAIT_S))
+                    continue
+                if r.status_code == 400 and "tool_use_failed" in r.text and attempt < 2:
+                    # Groq rejects a malformed tool call from the model; a fresh sample usually works.
+                    last = "http_400_tool_use_failed"
                     continue
                 if r.status_code >= 400:
-                    log_call(purpose, model, 0, 0, int((time.time() - t0) * 1000), False, f"http_{r.status_code}", is_fallback)
+                    log_call(purpose, model, 0, 0, int((time.time() - t0) * 1000), False,
+                             f"http_{r.status_code}: {r.text[:160]}", is_fallback)
                     raise LLMError(f"API error {r.status_code}: {r.text[:200]}")
                 data = r.json()
                 u = data.get("usage", {})
@@ -242,7 +259,7 @@ def backend():
     if _backend is None:
         if config.PROVIDER == "anthropic":
             _backend = AnthropicBackend()
-        elif config.PROVIDER in ("openai", "gemini"):
+        elif config.PROVIDER in ("openai", "gemini", "groq"):
             _backend = OpenAICompatBackend(config.PROVIDER)
         else:
             _backend = MockBackend()

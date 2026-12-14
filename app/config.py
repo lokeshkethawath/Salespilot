@@ -25,6 +25,8 @@ def _detect_provider() -> str:
         return "openai"
     if os.getenv("GEMINI_API_KEY"):
         return "gemini"
+    if os.getenv("GROQ_API_KEY"):
+        return "groq"
     return "mock"
 
 
@@ -46,6 +48,10 @@ MODELS = {
         "primary": os.getenv("PRIMARY_MODEL", "gemini-2.5-flash"),
         "fast": os.getenv("FAST_MODEL", "gemini-2.5-flash-lite"),
     },
+    "groq": {
+        "primary": os.getenv("PRIMARY_MODEL", "openai/gpt-oss-120b"),
+        "fast": os.getenv("FAST_MODEL", "openai/gpt-oss-20b"),
+    },
     "mock": {"primary": "mock-primary", "fast": "mock-fast"},
 }[PROVIDER]
 
@@ -62,6 +68,8 @@ MODEL_PRICES = {
     "gpt-4o-mini": (0.15, 0.60),
     "gemini-2.5-flash": (0.30, 2.50),
     "gemini-2.5-flash-lite": (0.10, 0.40),
+    "openai/gpt-oss-120b": (0.15, 0.60),
+    "openai/gpt-oss-20b": (0.075, 0.30),
     "mock-primary": (0.0, 0.0),
     "mock-fast": (0.0, 0.0),
 }
