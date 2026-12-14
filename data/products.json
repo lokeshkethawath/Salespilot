@@ -1,0 +1,99 @@
+{
+  "company": "Zoho CRM",
+  "currency": "USD",
+  "pricing_note": "List prices per user per month, snapshot from the public Zoho CRM pricing page (US). Edit this file to change prices; the agent reads it live on every request.",
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "price_annual": 0,
+      "price_monthly": 0,
+      "max_users": 3,
+      "best_for": "Solo founders and micro-teams (up to 3 users) who need basic contact and deal tracking.",
+      "key_features": ["Leads, contacts, accounts and deals", "Basic sales pipeline", "Mobile app", "Web forms", "Up to 5,000 records"],
+      "limits": ["Max 3 users", "No workflow automation", "No sales forecasting", "No email campaigns"]
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "price_annual": 14,
+      "price_monthly": 20,
+      "max_users": null,
+      "best_for": "Small sales teams (3-15 reps) moving off spreadsheets who need pipelines, scoring and basic automation.",
+      "key_features": ["Lead scoring rules", "Workflow rules and automation", "Multiple sales pipelines", "Sales forecasting", "Custom dashboards and reports", "Mass email", "Up to 100,000 records"],
+      "limits": ["No Blueprint process enforcement", "No inventory management", "No Zia AI assistant"]
+    },
+    {
+      "id": "professional",
+      "name": "Professional",
+      "price_annual": 23,
+      "price_monthly": 35,
+      "max_users": null,
+      "best_for": "Growing teams (10-50 reps) that need enforced sales processes, inventory/quotes and real-time signals.",
+      "key_features": ["Everything in Standard", "Blueprint sales process management", "Inventory management (quotes, sales orders, invoices)", "SalesSignals real-time notifications", "Validation rules", "Google Ads integration", "Unlimited records"],
+      "limits": ["No Zia AI predictions", "No sandbox", "No multi-user client portals"]
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise",
+      "price_annual": 40,
+      "price_monthly": 50,
+      "max_users": null,
+      "best_for": "Mid-size and multi-team organisations that need AI predictions, territory management and advanced customisation.",
+      "key_features": ["Everything in Professional", "Zia AI assistant (predictions, anomaly detection, best time to contact)", "Territory management", "CommandCenter customer journey orchestration", "Sandbox for testing changes", "Multi-user client portals", "Advanced customisation and custom modules"],
+      "limits": ["Advanced BI analytics only in Ultimate"]
+    },
+    {
+      "id": "ultimate",
+      "name": "Ultimate",
+      "price_annual": 52,
+      "price_monthly": 65,
+      "max_users": null,
+      "best_for": "Large or data-heavy teams that need advanced BI analytics and the highest limits.",
+      "key_features": ["Everything in Enterprise", "Advanced BI analytics (Zoho Analytics integration)", "Data preparation and enrichment", "Highest storage and API limits", "Dedicated database cluster"],
+      "limits": []
+    }
+  ],
+  "trial": {
+    "days": 15,
+    "plans": ["standard", "professional", "enterprise", "ultimate"],
+    "credit_card_required": false
+  },
+  "discount_policy": {
+    "agent_max_discount_pct": 10,
+    "agent_discount_conditions": "Annual billing AND at least 5 users. The agent may approve up to 10% under these conditions.",
+    "above_limit": "Any discount above 10%, or any discount on monthly billing or under 5 users, requires sales-manager approval. The agent must NOT promise it; it must escalate and tell the customer a manager will respond within 1 business day.",
+    "standing_offers": ["Annual billing is about 30-35% cheaper than monthly billing on every paid plan.", "Non-profits can apply for special pricing (handled by a human)."]
+  },
+  "demo": {
+    "duration_minutes": 30,
+    "slot_hours": [10, 12, 15, 17],
+    "working_days": "Monday-Friday"
+  },
+  "competitors": [
+    {
+      "name": "HubSpot Sales Hub",
+      "list_prices": "Starter ~$20/seat/month; Professional ~$100/seat/month (annual), plus onboarding fee on Professional",
+      "where_they_win": "Very polished UI, strong free marketing tools, large app marketplace.",
+      "where_we_win": "Zoho CRM Professional ($23) offers workflow automation, process enforcement and inventory at a fraction of HubSpot Professional's ~$100/seat; no mandatory onboarding fee; deeper customisation on lower tiers."
+    },
+    {
+      "name": "Salesforce Sales Cloud",
+      "list_prices": "Starter Suite ~$25/user/month; Pro Suite ~$100/user/month; Enterprise ~$175/user/month",
+      "where_they_win": "Market leader, huge ecosystem, very large enterprise deployments.",
+      "where_we_win": "Comparable core CRM depth at 50-75% lower cost; faster to implement without consultants; Zia AI included from Enterprise tier."
+    },
+    {
+      "name": "Freshsales (Freshworks)",
+      "list_prices": "Growth ~$9/user/month; Pro ~$39; Enterprise ~$59 (annual)",
+      "where_they_win": "Simple UI, built-in phone, cheap entry tier.",
+      "where_we_win": "Zoho CRM Professional includes inventory, Blueprint process enforcement and broader integrations with the 50+ app Zoho ecosystem (Books, Desk, Campaigns)."
+    },
+    {
+      "name": "Pipedrive",
+      "list_prices": "Essential ~$14/user/month; Advanced ~$24; Professional ~$49 (annual)",
+      "where_they_win": "Very simple visual pipeline, quick to learn for small teams.",
+      "where_we_win": "Zoho CRM scales further (territories, AI, portals, inventory) so teams don't outgrow it; similar entry price."
+    }
+  ]
+}
