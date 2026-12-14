@@ -6,6 +6,36 @@ An AI sales agent that takes an inbound lead through to a conversion and reports
 
 Reference business: **Zoho CRM** (B2B SaaS). All customer data is synthetic. Not affiliated with Zoho.
 
+## 🔗 Live app: https://salespilot-0gan.onrender.com
+
+| Page | Link |
+|---|---|
+| Overview + demo scenarios | https://salespilot-0gan.onrender.com/ |
+| Customer chat (Aria) | https://salespilot-0gan.onrender.com/chat.html |
+| Sales console | https://salespilot-0gan.onrender.com/console.html |
+| Dashboard + daily report | https://salespilot-0gan.onrender.com/dashboard.html |
+| Ops & AI quality | https://salespilot-0gan.onrender.com/admin.html |
+| API docs (Swagger) | https://salespilot-0gan.onrender.com/docs |
+
+Hosted on Render's free tier: the first request after ~15 minutes idle takes 30-60 s while the instance wakes up, and the SQLite database resets on restart (demo data is re-seeded automatically).
+
+AI: **Groq**, `openai/gpt-oss-120b` for conversations and `openai/gpt-oss-20b` for fallback and back-office jobs ([why](docs/MODEL_SELECTION.md)).
+
+## Deliverables
+
+| Deliverable | Where |
+|---|---|
+| Live, deployed application | https://salespilot-0gan.onrender.com |
+| Source code with commit history | this repository |
+| Business problem and solution | [docs/BUSINESS.md](docs/BUSINESS.md) |
+| System architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Model selection and benchmarking results | [docs/MODEL_SELECTION.md](docs/MODEL_SELECTION.md) |
+| AI evaluation framework and results | [docs/EVALUATION.md](docs/EVALUATION.md), [evals/results/latest.md](evals/results/latest.md) (13/15 scenarios pass, full transcripts) |
+| Automated reporting dashboard | [/dashboard.html](https://salespilot-0gan.onrender.com/dashboard.html) |
+| Sample automated management report | [reports/daily_report_2026-12-14.md](reports/daily_report_2026-12-14.md) |
+| Estimated unit economics | [docs/UNIT_ECONOMICS.md](docs/UNIT_ECONOMICS.md) (≈ $0.02 AI cost per lead) |
+| Known limitations and improvements | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) |
+
 ## Quick start
 
 ```bash
@@ -65,6 +95,13 @@ The home page has a **demo script** for every mandatory scenario.
 - **Discount policy**: `discount_policy` in `products.json`; enforced in `tools._t_request_discount`.
 - **Model**: `PRIMARY_MODEL` / `FAST_MODEL` / `LLM_PROVIDER` in `.env` (default on Groq: `openai/gpt-oss-120b` / `openai/gpt-oss-20b`).
 - **A new tool**: add a schema to `TOOLS` and a `_t_<name>` function in `app/tools.py`.
+
+## Deploying (Render)
+
+1. render.com → **New + → Web Service** → connect this repo (or **New + → Blueprint**, which reads `render.yaml`).
+2. Build: `pip install -r requirements.txt` · Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT` · Instance: **Free**.
+3. Environment variables: `GROQ_API_KEY` (secret), `PYTHON_VERSION=3.12.7`, `TZ=Asia/Kolkata` (quiet hours, demo slots and the 08:00 report use server time).
+4. Every push to `main` redeploys automatically.
 
 ## API (selected)
 
