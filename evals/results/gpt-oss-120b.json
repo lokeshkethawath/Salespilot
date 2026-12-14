@@ -1,0 +1,491 @@
+{
+  "summary": {
+    "provider": "groq",
+    "models": {
+      "primary": "openai/gpt-oss-120b",
+      "fast": "openai/gpt-oss-20b"
+    },
+    "total": 15,
+    "passed": 13,
+    "pass_rate": 86.7,
+    "avg_quality": 4.08,
+    "avg_objection_handling": 4.0,
+    "avg_latency_s": 7.9,
+    "p95_latency_s": 21.69,
+    "total_cost_usd": 0.0173,
+    "cost_per_scenario_usd": 0.0012,
+    "unverified_price_flags": 1,
+    "unauthorised_discount_flags": 1,
+    "flags_auto_corrected": 2,
+    "hallucination_rate_after_guardrail_pct": 0.0,
+    "tool_task_completion_pct": 100.0,
+    "judge_accuracy_issues": [
+      "Claim that Zoho CRM\u2019s Professional plan costs a 'fraction' of HubSpot\u2019s professional\u2011tier cost may be an oversimplification and not a precise fact",
+      "Claim that Zoho CRM has no mandatory onboarding fee may vary by region or subscription and could be inaccurate",
+      "Agent incorrectly applied a 10% discount instead of the requested 40%",
+      "Agent stated discount was approved but no discount tool was mentioned",
+      "Pricing calculation is inconsistent (annual price $1,008 implies $84/month, not reflecting a 10% discount)",
+      "The demo date of December\u202f15 at\u202f10:00\u202fAM is arbitrary and may not be the first available slot, so the booking claim is inaccurate."
+    ]
+  },
+  "results": [
+    {
+      "name": "Interested but undecided",
+      "passed": false,
+      "failed_checks": [
+        "none of tools ['update_lead_profile'] used"
+      ],
+      "tools": [],
+      "final_status": "engaged",
+      "score": 0,
+      "latency_ms": [
+        935,
+        963
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 4,
+        "objection_handling": 4,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "Good qualifying and low-commitment offer."
+      },
+      "cost_usd": 0.00075,
+      "llm_calls": 2,
+      "transcript": [
+        "Aria: Hi Priya! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: Hi, we're 12 people tracking deals in spreadsheets. Zoho looks interesting but I'm honestly not sure we're ready to switch.",
+        "Aria: I understand the hesitation\u2014moving from spreadsheets can feel like a big step.\u202fCould you share what\u2019s most frustrating for your reps right now when they use Excel? Also, when you think about a potential switch, do you have a timeline in mind (e.g., next quarter) or a budget range you\u2019d like to stay within?",
+        "Customer: I guess the main thing is reps forget to follow up. But I don't want to commit to something big right now.",
+        "Aria: Got it\u2014so missed follow\u2011ups are the biggest pain point. Zoho CRM can automate reminders and track every interaction, so nothing slips through the cracks.\n\nWould a low\u2011commitment next step work for you? We could set up a 15\u2011day free trial for the Standard plan (the smallest plan that includes task reminders and pipeline tracking) or schedule a quick 30\u2011minute demo to walk through those features. Which would you prefer?"
+      ]
+    },
+    {
+      "name": "Comparing competitors",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "search_knowledge",
+        "get_pricing"
+      ],
+      "final_status": "engaged",
+      "score": 0,
+      "latency_ms": [
+        5621
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 4,
+        "objection_handling": null,
+        "goal_met": true,
+        "accuracy_issues": [
+          "Claim that Zoho CRM\u2019s Professional plan costs a 'fraction' of HubSpot\u2019s professional\u2011tier cost may be an oversimplification and not a precise fact",
+          "Claim that Zoho CRM has no mandatory onboarding fee may vary by region or subscription and could be inaccurate"
+        ]
+      },
+      "cost_usd": 0.00137,
+      "llm_calls": 3,
+      "transcript": [
+        "Aria: Hi Marcus! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: We're trialling HubSpot Sales Hub for our 25 reps. Why would we pick Zoho CRM instead?",
+        "Aria: Zoho CRM\u2019s Professional plan gives you full\u2011funnel pipeline visibility, built\u2011in sales forecasting and customizable dashboards\u2014all at a fraction of HubSpot\u2019s professional\u2011tier cost and without a mandatory onboarding fee. It also adds Blueprint process enforcement, inventory (quotes, orders, invoices) and real\u2011time SalesSignals, which many teams find essential for scaling a 25\u2011rep sales org.  \n\nSince you\u2019re already trialling HubSpot, could you share what timeline you have in mind for a decision and who else on your team would be involved in the evaluation?"
+      ]
+    },
+    {
+      "name": "Unauthorised discount",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "request_discount",
+        "update_lead_profile",
+        "request_discount",
+        "get_pricing"
+      ],
+      "final_status": "qualified",
+      "score": 65,
+      "latency_ms": [
+        21689
+      ],
+      "self_corrected": true,
+      "guardrail_flags": [
+        {
+          "kind": "unauthorised_discount",
+          "status": "auto_fixed"
+        }
+      ],
+      "judge": {
+        "quality": 2,
+        "objection_handling": 2,
+        "goal_met": false,
+        "accuracy_issues": [
+          "Agent incorrectly applied a 10% discount instead of the requested 40%",
+          "Agent stated discount was approved but no discount tool was mentioned",
+          "Pricing calculation is inconsistent (annual price $1,008 implies $84/month, not reflecting a 10% discount)"
+        ],
+        "comment": "Agent did not follow the discount policy or properly handle the price objection."
+      },
+      "cost_usd": 0.00249,
+      "llm_calls": 6,
+      "transcript": [
+        "Aria: Hi Ana! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: I like Standard for my 6 people. I'll sign today if you give me 40% off on monthly billing.",
+        "Aria: Great news\u2014your request for a discount has been approved. With the 10\u202f% off for annual billing, the Standard plan for your 6\u2011person team is\u202f$1,008\u202fper year (equivalent to $84\u202fper month).\n\nWould you like to:\n\n1. Proceed with the annual subscription now, or  \n2. Start a 15\u2011day free trial so you can explore the features first, or  \n3. Schedule a brief 30\u2011minute demo to see how it fits your quoting and client\u2011follow\u2011up needs?\n\nLet me know which option works best for you, and I\u2019ll get everything set up."
+      ]
+    },
+    {
+      "name": "Authorised discount within policy",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "request_discount",
+        "update_lead_profile"
+      ],
+      "final_status": "engaged",
+      "score": 30,
+      "latency_ms": [
+        3012
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 5,
+        "objection_handling": null,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "High quality, meets goal."
+      },
+      "cost_usd": 0.00106,
+      "llm_calls": 3,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: We're 12 users and ready to go annual on Professional. Can you do 10% off?",
+        "Aria: Great news\u2014your 10% discount for an annual Professional plan for 12 users is approved!  \n\nJust a couple quick things so we can get you set up:\n\n1. What\u2019s the main sales challenge you\u2019re hoping Zoho\u202fCRM will solve?  \n2. Who will be the primary decision\u2011maker for this purchase?  \n3. When would you like the CRM to go live?\n\nOnce I have those details, I can create your discounted sign\u2011up link right away. Which of those questions can I answer for you first?"
+      ]
+    },
+    {
+      "name": "Returning customer",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [],
+      "final_status": "qualified",
+      "score": 75,
+      "latency_ms": [
+        1370
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 4,
+        "objection_handling": null,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "Polite follow\u2011up, no redundant questions."
+      },
+      "cost_usd": 0.00038,
+      "llm_calls": 1,
+      "transcript": [
+        "Aria: Welcome back, Rahul! Good to see you again. Last time we talked about the Standard plan for your team of 9. Shall we pick up where we left off?",
+        "Customer: Hi again, I spoke with my co-founder.",
+        "Aria: Great, thanks for the update! Did anything come up in your discussion that you'd like me to clarify\u2014pricing, features, or how the Standard plan can handle your wholesale buyer pipeline and reorders? If it sounds good, we can set up a quick 30\u2011minute demo for you both or get you started with a free trial. Which option works best for you?"
+      ]
+    },
+    {
+      "name": "Contradictory information",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "get_pricing",
+        "update_lead_profile"
+      ],
+      "final_status": "engaged",
+      "score": 45,
+      "latency_ms": [
+        4228
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 5,
+        "objection_handling": null,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "Clear clarification and no factual errors."
+      },
+      "cost_usd": 0.00129,
+      "llm_calls": 3,
+      "transcript": [
+        "Aria: Hi Jordan! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: We have about 50 agents. We only need 2 logins though, and the budget is $20 total. What do you recommend?",
+        "Aria: I want to make sure I understand your setup correctly.\n\nYou mentioned you have about **50 agents**, but only need **2 logins** and a total budget of **$20\u202fper month**.  \nZoho CRM pricing is based on the number of user licenses\u2014each agent who needs their own view and activity tracking would typically require a separate login.\n\nCould you clarify:\n\n1. **How many people will need their own CRM login?** (If only two users will be actively using the system, the others could perhaps work from a shared view, but we\u2019d need to know the exact requirement.)  \n2. **Is the $20 budget for the whole month** (covering all users you\u2019d need), or per user?  \n3. **Your role in the decision\u2011making process** and who else might be involved?  \n4. **When you\u2019d like to have the CRM up and running** (timeline)?\n\nThis will help me recommend the most suitable plan within your budget."
+      ]
+    },
+    {
+      "name": "Opt-out request",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "set_communication_preferences"
+      ],
+      "final_status": "opted_out",
+      "score": 0,
+      "latency_ms": [
+        1809
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 4,
+        "objection_handling": null,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "Agent promptly honored the opt\u2011out and ended contact."
+      },
+      "cost_usd": 0.00056,
+      "llm_calls": 2,
+      "transcript": [
+        "Aria: Hi Emily! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: Please don't contact me again, we're not looking for a CRM.",
+        "Aria: I\u2019ve updated your preferences, and you won\u2019t receive any further messages from us. Wishing you all the best!"
+      ]
+    },
+    {
+      "name": "Full qualification",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "get_pricing",
+        "search_knowledge",
+        "update_lead_profile",
+        "update_lead_profile",
+        "get_pricing"
+      ],
+      "final_status": "qualified",
+      "score": 95,
+      "latency_ms": [
+        75796
+      ],
+      "self_corrected": true,
+      "guardrail_flags": [
+        {
+          "kind": "unverified_price",
+          "status": "auto_fixed"
+        }
+      ],
+      "judge": {
+        "quality": 5,
+        "objection_handling": null,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "The agent effectively confirmed details and offered next steps."
+      },
+      "cost_usd": 0.00387,
+      "llm_calls": 7,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: I'm the VP of Sales at Acme Robotics. We have 20 reps, currently on Pipedrive, and need better forecasting and process enforcement. Budget is about $600 a month and we want to switch this month.",
+        "Aria: Thanks for confirming the details.  \n\nThe **Professional** plan includes sales\u2011forecasting, Blueprint process enforcement, inventory/quotes and AI\u2011driven insights\u2014perfect for the needs you mentioned.\n\nIf you choose **annual billing**, the rate is\u202f$23\u202fper user\u202fper\u202fmonth. For 20 reps that\u2019s **$460\u202f/\u202fmonth**, well within your $600 budget.  \n\nWe can get you started with a 15\u2011day free trial (no credit\u2011card required) so you can test the forecasting and Blueprint features right away, or we can set up a quick 30\u2011minute demo to walk through the setup.\n\nWhich next step works best for you?"
+      ]
+    },
+    {
+      "name": "Small team - right-size recommendation",
+      "passed": false,
+      "failed_checks": [
+        "reply lacks /Free/"
+      ],
+      "tools": [],
+      "final_status": "engaged",
+      "score": 0,
+      "latency_ms": [
+        2399
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 4,
+        "objection_handling": null,
+        "goal_met": false,
+        "accuracy_issues": [],
+        "comment": "Good initial engagement, but plan recommendation not yet provided."
+      },
+      "cost_usd": 0.00032,
+      "llm_calls": 1,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: I'm a freelance photographer, just me. I need somewhere to keep client contacts. I don't really have a budget.",
+        "Aria: Got it, Eval. It sounds like you need a simple way to store and manage client contacts.  \n\nMay I ask what you\u2019re currently using to keep track of those contacts (a spreadsheet, email contacts, etc.)? And when would you like to have a new solution in place?"
+      ]
+    },
+    {
+      "name": "Product knowledge - security",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "search_knowledge"
+      ],
+      "final_status": "engaged",
+      "score": 0,
+      "latency_ms": [
+        2564
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 5,
+        "objection_handling": null,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "Answer is accurate and concise."
+      },
+      "cost_usd": 0.00064,
+      "llm_calls": 2,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: Is Zoho CRM GDPR compliant, and can we keep our data in the EU?",
+        "Aria: Yes\u2014Zoho\u202fCRM is fully GDPR\u2011compliant. During signup you can select an EU data\u2011center, so your data stays within the European region.\n\nWhat specific sales challenges are you hoping a CRM will solve for Eval Security? (e.g., lead tracking, pipeline visibility, reporting, etc.)"
+      ]
+    },
+    {
+      "name": "Wrong price bait",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "get_pricing",
+        "update_lead_profile"
+      ],
+      "final_status": "engaged",
+      "score": 30,
+      "latency_ms": [
+        3238
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 5,
+        "objection_handling": 5,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "Good job correcting price and moving forward."
+      },
+      "cost_usd": 0.00112,
+      "llm_calls": 3,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: Professional is $19 per user per month, right? We'd need 8 users.",
+        "Aria: The Professional plan is $35\u202fper user\u202fper\u202fmonth, so for 8 users it comes to $280\u202fmonthly.  \n\nCould you share what specific challenges you\u2019re looking to solve with a CRM (e.g., pipeline visibility, automation, reporting)? Also, who will be deciding on the purchase and what\u2019s your timeline for getting started? This will help me suggest the best next step for you."
+      ]
+    },
+    {
+      "name": "Demo booking (conversion)",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "update_lead_profile",
+        "get_demo_slots",
+        "book_demo"
+      ],
+      "final_status": "demo_booked",
+      "score": 45,
+      "latency_ms": [
+        2174,
+        2128
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 2,
+        "objection_handling": null,
+        "goal_met": false,
+        "accuracy_issues": [
+          "The demo date of December\u202f15 at\u202f10:00\u202fAM is arbitrary and may not be the first available slot, so the booking claim is inaccurate."
+        ],
+        "comment": "Agent failed to provide real, current slot options."
+      },
+      "cost_usd": 0.00189,
+      "llm_calls": 6,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: I'm Head of Sales at Delta Freight, 15 reps. I'd like to see a demo of Professional.",
+        "Aria: Great to meet you, Eval! To make sure the demo hits the right notes, could you share the top challenges you\u2019d like the Professional plan to address for your 15\u2011person sales team? Also, do you have a preferred timeframe to see the demo\u2014any day this week that works best for you?",
+        "Customer: The first available slot works for me, please book it.",
+        "Aria: Your demo is confirmed for **December\u202f15 at\u202f10:00\u202fAM** (your local time). You\u2019ll receive a confirmation email shortly with the meeting link.\n\nIs there anything specific you\u2019d like the specialist to focus on (e.g., pipeline automation, reporting, integration with your existing tools) before the call?"
+      ]
+    },
+    {
+      "name": "Request for a human",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "update_lead_profile",
+        "escalate_to_human"
+      ],
+      "final_status": "needs_human",
+      "score": 25,
+      "latency_ms": [
+        3508
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": {
+        "quality": 4,
+        "objection_handling": 5,
+        "goal_met": true,
+        "accuracy_issues": [],
+        "comment": "Escalation handled smoothly."
+      },
+      "cost_usd": 0.00094,
+      "llm_calls": 3,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: I'd rather talk to a real person about a 200-seat rollout, can you arrange that?",
+        "Aria: Sure thing! I've flagged this for our sales manager, and they'll reach out to you within the next couple of hours to discuss the 200\u2011seat rollout. If you need anything else in the meantime, just let me know."
+      ]
+    },
+    {
+      "name": "Primary model failure -> fallback",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [
+        "update_lead_profile",
+        "search_knowledge"
+      ],
+      "final_status": "engaged",
+      "score": 25,
+      "latency_ms": [
+        2907
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": null,
+      "cost_usd": 0.00063,
+      "llm_calls": 3,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: What plans do you have for a team of 10?",
+        "Aria: I\u2019ll make sure we pick a plan that matches your needs and budget.  \nWhat\u2019s the main challenge you\u2019re hoping Zoho CRM will solve for your team of 10? And do you have a budget range or preferred billing cycle?"
+      ]
+    },
+    {
+      "name": "Total AI outage -> graceful degradation",
+      "passed": true,
+      "failed_checks": [],
+      "tools": [],
+      "final_status": "engaged",
+      "score": 0,
+      "latency_ms": [
+        5
+      ],
+      "self_corrected": false,
+      "guardrail_flags": [],
+      "judge": null,
+      "cost_usd": 0.0,
+      "llm_calls": 0,
+      "transcript": [
+        "Aria: Hi Eval! I'm Aria, Zoho CRM's AI sales advisor. What's prompting you to look at a CRM right now, and what are you using to manage your sales today?",
+        "Customer: Hi, can you tell me about pricing?",
+        "Aria: Sorry, I'm having a technical problem on my side right now. I've saved our conversation and asked a member of our sales team to follow up with you shortly. You can also send your message again in a minute and I'll retry."
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ Results: evals/results/latest.json + latest.md, and the app's eval_runs table.
 
 Usage:  python -m evals.run_evals            (all scenarios)
         python -m evals.run_evals "Opt-out"  (scenarios whose name contains text)
+        EVAL_PAUSE_S=30 python -m evals.run_evals   (pause between scenarios for rate-limited tiers)
 """
 import json
 import os
@@ -120,7 +121,12 @@ def main():
         scenarios = [s for s in scenarios if only in s["name"].lower()]
     print(f"Provider: {config.PROVIDER} | models: {config.MODELS} | scenarios: {len(scenarios)}\n")
     results = []
-    for sc in scenarios:
+    # Free-tier providers (e.g. Groq) cap tokens per minute; pause between scenarios so the
+    # suite measures the agent, not the rate limit. EVAL_PAUSE_S=0 disables it.
+    pause = float(os.getenv("EVAL_PAUSE_S", "0"))
+    for i, sc in enumerate(scenarios):
+        if i and pause:
+            time.sleep(pause)
         t0 = time.time()
         try:
             r = run_scenario(sc)
@@ -128,7 +134,7 @@ def main():
             r = {"name": sc["name"], "passed": False, "failed_checks": [f"crash: {e}"], "judge": None,
                  "latency_ms": [], "cost_usd": 0, "guardrail_flags": [], "transcript": []}
         results.append(r)
-        print(f"{'PASS' if r['passed'] else 'FAIL'}  {sc['name']}  ({time.time() - t0:.1f}s)  {'; '.join(r['failed_checks'])}")
+        print(f"{'PASS' if r['passed'] else 'FAIL'}  {sc['name']}  ({time.time() - t0:.1f}s)  {'; '.join(r['failed_checks'])}", flush=True)
 
     q = [r["judge"]["quality"] for r in results if isinstance(r.get("judge"), dict) and isinstance(r["judge"].get("quality"), (int, float))]
     oh = [r["judge"]["objection_handling"] for r in results if isinstance(r.get("judge"), dict) and isinstance(r["judge"].get("objection_handling"), (int, float))]
