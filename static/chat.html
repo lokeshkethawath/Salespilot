@@ -3,115 +3,225 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chat with Aria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/common.js"></script>
 <style>
-  .wrap { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
-  #log { height: 60vh; overflow-y: auto; padding: 8px; }
-  .m { margin: 8px 0; padding: 10px 12px; border-radius: 12px; max-width: 80%; white-space: pre-wrap; }
-  .m.user { background: var(--brand); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
-  .m.assistant { background: var(--bg); border-bottom-left-radius: 4px; }
-  .m.sys { background: none; color: var(--muted); font-size: 12px; text-align: center; max-width: 100%; }
-  .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  #composer { display: flex; gap: 8px; margin-top: 8px; } #composer input { flex: 1; }
-  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 8px; font-size: 13px; }
-  .kv div:nth-child(odd) { color: var(--muted); }
-  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  main { padding-top: 24px; padding-bottom: 24px; }
+  /* start screen */
+  .start { max-width: 920px; margin: 4vh auto 0; display: grid; grid-template-columns: 1.05fr 1fr; overflow: hidden; padding: 0; }
+  .start .pitch { padding: 34px; color: #fff; background: #10112a; position: relative;
+    background-image: radial-gradient(90% 80% at 0% 0%, rgba(91, 91, 240, .6), transparent 60%), radial-gradient(70% 70% at 100% 100%, rgba(167, 139, 250, .45), transparent 60%); }
+  .start .pitch h1 { font-size: 26px; margin: 18px 0 10px; }
+  .start .pitch p { color: #c8cbe0; margin: 0 0 18px; }
+  .start .pitch ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; color: #dfe1f0; font-size: 13.5px; }
+  .start .pitch li { display: flex; gap: 10px; align-items: center; } .start .pitch li .ic { color: #a5b4fc; }
+  .start form { padding: 34px; display: flex; flex-direction: column; gap: 14px; }
+  .personas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .personas .chip { height: 28px; font-size: 12px; padding: 0 10px 0 4px; }
+  /* chat */
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; height: calc(100vh - 48px); }
+  .chatcard { display: flex; flex-direction: column; padding: 0; overflow: hidden; min-height: 0; }
+  .chathead { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .aria { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--grad); color: #fff; flex: none; box-shadow: 0 6px 16px -6px rgba(124, 92, 246, .7); }
+  .aria.sm { width: 30px; height: 30px; box-shadow: none; } .aria.sm .ic { width: 14px; height: 14px; }
+  .aria .on { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: #17b26a; border: 2px solid var(--panel); }
+  .chathead b { display: block; } .chathead small { color: var(--muted); font-size: 12px; }
+  #log { flex: 1; overflow-y: auto; padding: 22px 22px 10px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; background-position: -11px -11px; }
+  .msg { display: flex; gap: 10px; max-width: 78%; animation: rise .25s ease both; }
+  .msg.user { margin-left: auto; flex-direction: row-reverse; }
+  .bubble { padding: 11px 15px; border-radius: 18px; font-size: 14px; line-height: 1.55; box-shadow: var(--shadow-sm); overflow-wrap: anywhere; }
+  .msg.assistant .bubble { background: var(--panel); border: 1px solid var(--line); border-top-left-radius: 6px; }
+  .msg.user .bubble { background: var(--grad); color: #fff; border-top-right-radius: 6px; white-space: pre-wrap; }
+  .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin: 0; } .bubble ul, .bubble ol { margin: 4px 0 8px; padding-left: 20px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--faint); margin-top: 6px; padding-left: 4px; }
+  .meta .warnflag { color: var(--warn); font-weight: 600; }
+  .sysmsg { align-self: center; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); padding: 5px 12px; border-radius: 999px; max-width: 90%; }
+  .sysmsg .ic { width: 14px; height: 14px; color: var(--brand); }
+  .typing .bubble { display: flex; gap: 4px; padding: 15px 16px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); animation: bounce 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+  .composer { padding: 12px 16px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+  .suggest { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .suggest .chip { height: 28px; font-size: 12.5px; flex: none; }
+  .inputbox { display: flex; align-items: flex-end; gap: 8px; border: 1px solid var(--line-2); border-radius: 16px; padding: 6px 6px 6px 14px; background: var(--panel-2); transition: border-color .15s, box-shadow .15s; }
+  .inputbox:focus-within { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .inputbox textarea { border: 0; background: transparent; box-shadow: none; resize: none; padding: 7px 0; max-height: 140px; min-height: 22px; }
+  .inputbox button { width: 38px; padding: 0; border-radius: 12px; background: var(--grad); }
+  .composer .hint { font-size: 11px; color: var(--faint); margin-top: 7px; text-align: center; }
+  /* side */
+  .side-panel { display: flex; flex-direction: column; gap: 18px; overflow-y: auto; min-height: 0; padding-right: 2px; }
+  .leadtop { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .leadtop b { display: block; font-size: 15px; } .leadtop small { color: var(--muted); }
+  .action { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; animation: rise .3s ease both; }
+  .action:last-child { border-bottom: 0; }
+  .action .icon-badge { width: 26px; height: 26px; border-radius: 8px; } .action .icon-badge .ic { width: 13px; height: 13px; }
+  .action b { color: var(--ink); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .action .args { color: var(--muted); overflow-wrap: anywhere; font-size: 11.5px; }
+  @media (max-width: 1100px) { .wrap { grid-template-columns: 1fr; height: auto; } .chatcard { height: 78vh; } }
+  @media (max-width: 760px) { .start { grid-template-columns: 1fr; } .msg { max-width: 92%; } }
 </style>
 </head>
 <body>
 <main>
-  <div id="start" class="card" style="max-width:460px;margin:40px auto">
-    <h2>Talk to Aria, Zoho CRM's AI sales advisor</h2>
-    <p class="muted small">Use any email. Use the same email again later to continue as a returning customer. Synthetic demo only.</p>
-    <div class="grid" style="gap:8px">
-      <input id="email" placeholder="Work email *">
-      <input id="name" placeholder="Your name">
-      <input id="company" placeholder="Company">
-      <button onclick="start()">Start chat</button>
-      <div id="err" class="small" style="color:var(--bad)"></div>
+  <div id="start" class="card start">
+    <div class="pitch">
+      <span class="aria"><span id="aria-ic"></span></span>
+      <h1>Meet Aria, your Zoho CRM advisor</h1>
+      <p>Ask anything about plans, pricing, migration or how Zoho compares. Aria can book demos, start trials and loop in a human.</p>
+      <ul id="pitchlist"></ul>
     </div>
+    <form onsubmit="start();return false">
+      <div><h2 style="font-size:18px">Start a conversation</h2><p class="muted small" style="margin:4px 0 0">Use any email. Use the same one later to come back as a returning customer.</p></div>
+      <label class="field">Work email<input id="email" type="email" placeholder="you@company.com" required></label>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Name<input id="name" placeholder="Jane Doe"></label>
+        <label class="field">Company<input id="company" placeholder="Acme Inc."></label>
+      </div>
+      <button class="grad" type="submit" id="startbtn" style="height:42px"></button>
+      <div id="err" class="small" style="color:var(--bad)"></div>
+      <div><h3 style="margin-top:4px">Or try a demo persona</h3><div class="personas" id="personas"></div></div>
+    </form>
   </div>
 
-  <div id="chat" class="wrap" style="display:none">
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Aria · AI sales advisor</h2>
-        <button class="secondary" onclick="endChat()">End chat</button></div>
+  <div id="chat" class="wrap" hidden>
+    <div class="card chatcard">
+      <div class="chathead">
+        <span class="aria"><span id="aria-ic2"></span><span class="on"></span></span>
+        <div><b>Aria</b><small>AI sales advisor · Zoho CRM · usually replies in seconds</small></div>
+        <span class="spacer"></span>
+        <button class="secondary sm" onclick="endChat()" id="endbtn"></button>
+      </div>
       <div id="log"></div>
-      <div id="composer"><input id="msg" placeholder="Type your message..." autocomplete="off"><button id="send" onclick="send()">Send</button></div>
+      <div class="composer">
+        <div class="suggest" id="suggest"></div>
+        <div class="inputbox">
+          <textarea id="msg" rows="1" placeholder="Message Aria…" autocomplete="off"></textarea>
+          <button id="send" onclick="send()" aria-label="Send"></button>
+        </div>
+        <div class="hint">Enter to send · Shift + Enter for a new line · Synthetic demo, not affiliated with Zoho</div>
+      </div>
     </div>
-    <div>
-      <div class="card"><h2>Live CRM record <span class="muted small">(sales-side view)</span></h2><div id="lead"></div></div>
-      <div class="card"><h2>Agent actions this session</h2><div id="actions" class="small muted">None yet</div></div>
+    <div class="side-panel">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:12px"><h2><span class="icon-badge info" id="crm-ic"></span>Live CRM record</h2><span class="hint">sales-side view</span></div>
+        <div id="lead"></div>
+      </div>
+      <div class="card">
+        <div class="card-head" style="margin-bottom:6px"><h2><span class="icon-badge" id="act-ic"></span>Agent actions</h2><span class="hint" id="actcount">0 this session</span></div>
+        <div id="actions"></div>
+      </div>
     </div>
   </div>
 </main>
-<script src="/static/common.js"></script>
 <script>
 navbar("chat");
-let convId = null, leadId = null;
-const log = document.getElementById("log");
+const $ = id => document.getElementById(id);
+$("aria-ic").innerHTML = $("aria-ic2").innerHTML = icon("sparkles");
+$("startbtn").innerHTML = icon("chat") + "Start chat";
+$("endbtn").innerHTML = icon("check") + "End chat";
+$("send").innerHTML = icon("send");
+$("crm-ic").innerHTML = icon("user"); $("act-ic").innerHTML = icon("tool");
+$("actions").innerHTML = empty("Tool calls Aria makes will appear here", "tool");
+$("pitchlist").innerHTML = [["dollar", "Live pricing straight from the catalogue"], ["calendar", "Books demos and starts trials"], ["shield", "Never promises unapproved discounts"], ["users", "Hands off to a human when needed"]]
+  .map(([i, t]) => `<li>${icon(i)}${t}</li>`).join("");
+const PERSONAS = [["Priya Sharma", "priya.sharma@brightpath-logistics.example.com"], ["Marcus Lee", "marcus.lee@nimbus-software.example.com"],
+  ["Ana", "ana@casaverde-interiors.example.com"], ["Rahul Verma", "rahul.verma@kitekart.example.com"], ["Jordan Kim", "jordan.kim@ridgeview-realty.example.com"], ["Emily Chen", "emily.chen@lumen-analytics.example.com"]];
+$("personas").innerHTML = PERSONAS.map(([n, e]) => `<button type="button" class="chip" onclick="start({email:'${e}'})">${avatar(n, "sm")}${n}</button>`).join("");
+const SUGGEST = ["How much for 10 users?", "How do you compare to HubSpot?", "Can I get a discount?", "Do you have a free trial?", "Book me a demo", "Can we migrate from spreadsheets?"];
+$("suggest").innerHTML = SUGGEST.map(s => `<button class="chip" onclick="send(${esc(JSON.stringify(s))})">${esc(s)}</button>`).join("");
 
-function add(role, text, meta) {
-  log.insertAdjacentHTML("beforeend", `<div class="m ${role}">${esc(text)}${meta ? `<div class="meta">${meta}</div>` : ""}</div>`);
-  log.scrollTop = log.scrollHeight;
+let convId = null, leadId = null, poll = null, nActions = 0, busy = false;
+const log = $("log");
+const TOOL_IC = { search_knowledge: "book", get_pricing: "dollar", update_lead_profile: "user", request_discount: "dollar", book_demo: "calendar",
+  get_demo_slots: "calendar", start_signup: "play", mark_not_interested: "stop", schedule_callback: "phone", escalate_to_human: "alert", set_communication_preferences: "shield" };
+
+function scroll() { log.scrollTop = log.scrollHeight; }
+function addSys(text, ic = "sparkles") { log.insertAdjacentHTML("beforeend", `<div class="sysmsg">${icon(ic)}${esc(text)}</div>`); scroll(); }
+function addMsg(role, text, meta) {
+  const body = role === "assistant" ? md(text) : esc(text);
+  const av = role === "assistant" ? `<span class="aria sm">${icon("sparkles")}</span>` : "";
+  log.insertAdjacentHTML("beforeend", `<div class="msg ${role}">${av}<div><div class="bubble">${body}</div>${meta ? `<div class="meta">${meta}</div>` : ""}</div></div>`);
+  scroll();
 }
 
 function showLead(l) {
-  const f = ["status", "score", "name", "company", "role", "team_size", "current_tool", "needs", "budget", "timeline", "interested_plan", "intent", "sentiment", "disposition", "next_action"];
-  document.getElementById("lead").innerHTML = `<div class="kv">` + f.filter(k => l[k] !== null && l[k] !== "").map(k =>
-    `<div>${k.replace(/_/g, " ")}</div><div>${k === "status" ? pill(l[k]) : esc(l[k])}</div>`).join("") + `</div>` +
-    (JSON.parse(l.data_issues || "[]").length ? `<h3>Data issues</h3><ul class="small">${JSON.parse(l.data_issues).map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : "") +
-    (l.opted_out ? `<p>${pill("opted_out")}</p>` : "") +
-    `<p class="small"><a href="/console.html#${l.id}">Open in sales console →</a></p>`;
+  const f = ["team_size", "current_tool", "needs", "budget", "timeline", "interested_plan", "intent", "sentiment", "disposition", "next_action", "role"];
+  const rows = f.filter(k => l[k] !== null && l[k] !== undefined && l[k] !== "");
+  const issues = JSON.parse(l.data_issues || "[]");
+  $("lead").innerHTML = `
+    <div class="leadtop">${avatar(l.name || l.email, "lg")}<div style="min-width:0;flex:1"><b>${esc(l.name || l.email)}</b><small>${esc(l.company || l.email)}</small>
+      <div class="row-tight" style="margin-top:6px">${pill(l.status)}${l.opted_out ? pill("opted_out") : ""}</div></div>${ring(l.score)}</div>
+    ${rows.length ? `<div class="kv">${rows.map(k => `<div>${k.replace(/_/g, " ")}</div><div>${esc(["intent", "sentiment", "disposition", "interested_plan"].includes(k) ? String(l[k]).replace(/_/g, " ") : l[k])}</div>`).join("")}</div>`
+      : `<p class="small muted" style="margin:0">Aria fills these fields in as she learns about the prospect.</p>`}
+    ${issues.length ? `<div class="callout warn" style="margin-top:14px">${icon("alert")}<div class="small"><b>Data issues</b><ul style="margin:4px 0 0;padding-left:16px">${issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div></div>` : ""}
+    <a class="btn secondary sm" style="margin-top:14px;width:100%" href="/console.html#${l.id}">Open in sales console ${icon("arrow")}</a>`;
 }
 
 async function start(body) {
   try {
-    const v = id => document.getElementById(id).value.trim() || null;
+    const v = id => $(id).value.trim() || null;
     body = body || { email: v("email"), name: v("name"), company: v("company") };
+    if (!body.email && !body.lead_id) { $("err").textContent = "Please enter an email."; return; }
+    $("startbtn").disabled = true;
     const r = await api("/api/chat/start", { body });
     convId = r.conversation_id; leadId = r.lead.id;
-    document.getElementById("start").style.display = "none";
-    document.getElementById("chat").style.display = "";
-    if (r.returning) add("sys", "Returning customer: previous context loaded");
-    add("assistant", r.greeting);
+    $("start").hidden = true; $("chat").hidden = false;
+    if (r.returning) addSys("Returning customer: previous context loaded", "undo");
+    addMsg("assistant", r.greeting);
     showLead(r.lead);
-    document.getElementById("msg").focus();
-    setInterval(async () => { try { showLead((await api(`/api/leads/${leadId}`)).lead); } catch (e) {} }, 4000);
-  } catch (e) { document.getElementById("err").textContent = e.message; }
+    const say = new URLSearchParams(location.search).get("say");
+    if (say) { $("msg").value = say; grow(); }
+    $("msg").focus();
+    clearInterval(poll);
+    poll = setInterval(async () => { if (!busy) try { showLead((await api(`/api/leads/${leadId}`)).lead); } catch (e) {} }, 5000);
+  } catch (e) { $("err").textContent = e.message; $("startbtn").disabled = false; }
 }
 
-async function send() {
-  const input = document.getElementById("msg"), text = input.value.trim();
-  if (!text) return;
-  input.value = ""; add("user", text);
-  const btn = document.getElementById("send"); btn.disabled = true;
-  add("sys", "Aria is typing…"); const typing = log.lastElementChild;
+async function send(preset) {
+  const input = $("msg"), text = (preset ?? input.value).trim();
+  if (!text || busy) return;
+  busy = true;
+  if (!preset) { input.value = ""; grow(); }
+  addMsg("user", text);
+  $("send").disabled = true;
+  log.insertAdjacentHTML("beforeend", `<div class="msg assistant typing"><span class="aria sm">${icon("sparkles")}</span><div class="bubble"><i></i><i></i><i></i></div></div>`);
+  const typing = log.lastElementChild; scroll();
   try {
     const r = await api("/api/chat/message", { body: { conversation_id: convId, message: text } });
     typing.remove();
-    const flags = [r.fallback_used ? "fallback model" : "", r.degraded ? "degraded mode" : "", r.self_corrected ? "self-corrected by guardrail" : ""].filter(Boolean).join(" · ");
-    add("assistant", r.reply, `${(r.latency_ms / 1000).toFixed(1)}s · ${esc(r.model || "no model")}${flags ? " · <b>" + flags + "</b>" : ""}`);
+    const flags = [r.fallback_used ? "fallback model" : "", r.degraded ? "degraded mode" : "", r.self_corrected ? "self-corrected by guardrail" : ""].filter(Boolean);
+    addMsg("assistant", r.reply, `<span>${(r.latency_ms / 1000).toFixed(1)}s</span>·<span>${esc(r.model || "no model")}</span>${flags.map(f => `·<span class="warnflag">${f}</span>`).join("")}`);
     showLead(r.lead);
     if (r.actions.length) {
-      const a = document.getElementById("actions");
-      if (a.textContent === "None yet") a.innerHTML = "";
-      a.insertAdjacentHTML("afterbegin", r.actions.map(x => `<div>${x.error ? "⚠️" : "✓"} <b>${esc(x.tool)}</b> <span class="muted">${esc(JSON.stringify(x.args)).slice(0, 140)}</span></div>`).join(""));
+      if (!nActions) $("actions").innerHTML = "";
+      nActions += r.actions.length;
+      $("actcount").textContent = `${nActions} this session`;
+      $("actions").insertAdjacentHTML("afterbegin", r.actions.map(x => `
+        <div class="action"><span class="icon-badge ${x.error ? "bad" : "ok"}">${icon(x.error ? "alert" : TOOL_IC[x.tool] || "tool")}</span>
+        <div style="min-width:0"><b>${esc(x.tool)}</b><div class="args">${esc(JSON.stringify(x.args)).slice(0, 160)}</div></div></div>`).join(""));
     }
-  } catch (e) { typing.remove(); add("sys", "Error: " + e.message); }
-  btn.disabled = false; input.focus();
+  } catch (e) { typing.remove(); addSys("Error: " + e.message, "alert"); }
+  $("send").disabled = false; busy = false; input.focus();
 }
 
 async function endChat() {
-  add("sys", "Chat ended. Analysing conversation…");
-  try { const r = await api(`/api/chat/end/${convId}`, { method: "POST" }); add("sys", "Summary: " + (r.summary || "n/a")); } catch (e) {}
+  if (!convId) return;
+  addSys("Chat ended. Analysing conversation…", "sparkles");
+  $("endbtn").disabled = true;
+  try { const r = await api(`/api/chat/end/${convId}`, { method: "POST" }); addSys("Summary: " + (r.summary || "n/a"), "file"); toast("Conversation analysed and saved to CRM"); } catch (e) { toast(e.message, "bad"); }
   showLead((await api(`/api/leads/${leadId}`)).lead);
 }
 
-document.getElementById("msg").addEventListener("keydown", e => { if (e.key === "Enter") send(); });
-document.getElementById("email").addEventListener("keydown", e => { if (e.key === "Enter") start(); });
+function grow() { const t = $("msg"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; }
+$("msg").addEventListener("input", grow);
+$("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
 const qp = new URLSearchParams(location.search);
 if (qp.get("lead")) start({ lead_id: +qp.get("lead") });
+else if (qp.get("email")) start({ email: qp.get("email") });
 </script>
 </body>
 </html>

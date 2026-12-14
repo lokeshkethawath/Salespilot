@@ -3,77 +3,150 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sales dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/common.js"></script>
+<style>
+  .funnel { display: flex; flex-direction: column; gap: 6px; }
+  .fstage { display: grid; grid-template-columns: 110px 1fr 64px; gap: 12px; align-items: center; padding: 4px 6px; border-radius: 8px; }
+  .fstage:hover { background: var(--panel-2); }
+  .fstage .lbl { font-size: 13px; color: var(--ink-2); }
+  .fstage .track { height: 26px; border-left: 1px solid var(--line-2); }
+  .fstage .fill { height: 100%; width: var(--w); min-width: 3px; background: var(--viz); border-radius: 0 4px 4px 0; animation: grow .8s cubic-bezier(.2,.8,.2,1) both; transform-origin: left; }
+  .fstage .n { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .fdrop { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 0 6px; font-size: 11.5px; color: var(--muted); }
+  .fdrop span:last-child { display: inline-flex; align-items: center; gap: 4px; }
+  .fdrop .ic { width: 12px; height: 12px; transform: rotate(90deg); }
+  .foot-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .aistats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .aistats .fact { padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+  .aistats .fact small { display: block; color: var(--muted); font-size: 12px; }
+  .aistats .fact b { font-size: 20px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .aistats .fact .d { font-size: 11.5px; color: var(--muted); }
+  .rate { display: flex; align-items: center; gap: 8px; }
+  .rate .track { width: 80px; height: 8px; border-left: 1px solid var(--line-2); }
+  .rate .fill { height: 100%; background: var(--viz); border-radius: 0 4px 4px 0; }
+  .hot { display: flex; align-items: center; gap: 11px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  .hot:last-child { border-bottom: 0; }
+  .hot .who { flex: 1; min-width: 0; } .hot .who b { display: block; font-size: 13px; } .hot .who small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl { display: flex; gap: 10px; padding: 8px 0; font-size: 12.5px; border-bottom: 1px dashed var(--line); }
+  .tl:last-child { border-bottom: 0; }
+  .tl .when { width: 74px; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .report { max-height: 640px; overflow-y: auto; padding: 4px 6px 4px 2px; }
+</style>
 </head>
 <body>
 <main>
-  <div class="row" style="justify-content:space-between">
-    <div><h1>Sales &amp; AI performance</h1><p class="sub">Live from CRM data. Includes synthetic 14-day history for volume.</p></div>
+  <div class="page-head">
+    <div><div class="eyebrow" id="eb"></div><h1>Sales &amp; AI performance</h1><p class="sub">Live from CRM data, including 14 days of synthetic history for volume.</p></div>
     <div class="row">
-      <select id="period" onchange="load()"><option value="">All time</option><option value="1">Last 24h</option><option value="7">Last 7 days</option></select>
-      <button onclick="load()" class="secondary">Refresh</button>
+      <div class="seg" id="period"><button data-v="" class="active">All time</button><button data-v="7">7 days</button><button data-v="1">24 hours</button></div>
+      <button class="secondary" onclick="load()" id="refbtn"></button>
     </div>
   </div>
+
   <div class="kpis" id="kpis"></div>
+
   <div class="grid g2">
-    <div class="card"><h2>Sales funnel</h2><div id="funnel"></div></div>
-    <div class="card"><h2>Product demand (interest → demo/signup)</h2><div id="plans"></div></div>
-    <div class="card"><h2>Top objections</h2><div id="objections"></div></div>
-    <div class="card"><h2>Lost sales: reasons</h2><div id="lost"></div></div>
-    <div class="card"><h2>Dispositions</h2><div id="disp"></div></div>
-    <div class="card"><h2>Conversion by source</h2><div id="sources"></div></div>
-    <div class="card"><h2>AI performance, latency &amp; cost</h2><div id="ai"></div></div>
-    <div class="card"><h2>Hot leads &amp; upcoming follow-ups</h2><div id="hot"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge" data-ic="layers"></span>Sales funnel</h2><span class="hint">stage-to-stage conversion</span></div><div id="funnel"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge info" data-ic="cpu"></span>AI performance, latency &amp; cost</h2><span class="hint" id="aihint"></span></div><div id="ai"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge ok" data-ic="trend"></span>Product demand</h2><span class="hint">leads interested per plan</span></div><div id="plans"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge warn" data-ic="alert"></span>Top objections</h2><span class="hint">from conversation analysis</span></div><div id="objections"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge bad" data-ic="x"></span>Lost sales: reasons</h2></div><div id="lost"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge" data-ic="target"></span>Dispositions</h2></div><div id="disp"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge info" data-ic="upload"></span>Conversion by source</h2></div><div id="sources"></div></div>
+    <div class="card"><div class="card-head"><h2><span class="icon-badge ok" data-ic="bolt"></span>Hot leads &amp; upcoming follow-ups</h2></div><div id="hot"></div></div>
   </div>
+
   <div class="card">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Automated daily management report</h2>
-      <div class="row"><select id="reports" onchange="showReport(this.value)"></select><button id="genbtn" onclick="gen()">Generate report now</button></div></div>
-    <p class="small muted">Generated automatically every day at 08:00 by the scheduler, saved to /reports and e-mailed to the sales manager (outbox / SMTP).</p>
-    <div id="report" class="md"></div>
+    <div class="card-head">
+      <h2><span class="icon-badge" data-ic="file"></span>Automated daily management report</h2>
+      <div class="row"><select id="reports" onchange="showReport(this.value)"></select><button id="genbtn" class="grad" onclick="gen()"></button></div>
+    </div>
+    <div class="callout" style="margin-bottom:16px"><span data-icn="clock"></span><div class="small">Generated automatically every day at 08:00 by the scheduler, saved to <code>/reports</code> and e-mailed to the sales manager (outbox / SMTP).</div></div>
+    <div id="report" class="md report"></div>
   </div>
 </main>
-<script src="/static/common.js"></script>
 <script>
 navbar("dashboard");
+const $ = id => document.getElementById(id);
+$("eb").innerHTML = icon("chart") + "Analytics";
+$("refbtn").innerHTML = icon("refresh") + "Refresh";
+$("genbtn").innerHTML = icon("sparkles") + "Generate report now";
+document.querySelectorAll("[data-ic]").forEach(e => e.innerHTML = icon(e.dataset.ic));
+document.querySelectorAll("[data-icn]").forEach(e => e.outerHTML = icon(e.dataset.icn));
+$("kpis").innerHTML = '<div class="kpi"><div class="skel" style="width:60%"></div><div class="skel" style="height:28px;width:40%"></div></div>'.repeat(8);
+let period = "";
+$("period").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("period").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+  period = b.dataset.v; load();
+});
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const sec = ms => (ms / 1000).toFixed(1) + "s";
+
 async function load() {
-  const p = document.getElementById("period").value;
-  const m = await api("/api/metrics" + (p ? `?days=${p}` : ""));
+  const m = await api("/api/metrics" + (period ? `?days=${period}` : ""));
   const f = m.funnel, r = m.rates, a = m.ai;
-  const k = [["Leads", f.leads], ["Conversion rate", r.conversion_rate + "%"], ["Demos / signups", f.demo_booked_or_better + " / " + f.converted_signup],
-    ["Qualified rate", r.qualification_rate + "%"], ["Open escalations", m.escalations.open], ["AI cost / conversion", "$" + a.cost_per_conversion_usd],
-    ["p95 reply latency", (a.p95_turn_latency_ms / 1000).toFixed(1) + "s"], ["AI failure rate", a.failure_rate_pct + "%"]];
-  document.getElementById("kpis").innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
-  document.getElementById("funnel").innerHTML = bars({ "Leads": f.leads, "Engaged": f.engaged, "Qualified": f.qualified, "Demo booked+": f.demo_booked_or_better, "Signed up": f.converted_signup }, { cls: "funnel" })
-    + `<p class="small muted">Lost ${f.lost} · Opted out ${f.opted_out} · With human ${f.needs_human} · Opt-out rate ${r.opt_out_rate}%</p>`;
-  const plans = {}; for (const [k2, v] of Object.entries(m.plan_interest)) plans[`${k2} (${m.plan_conversions[k2] || 0} conv.)`] = v;
-  document.getElementById("plans").innerHTML = bars(plans);
-  document.getElementById("objections").innerHTML = bars(m.objections);
-  document.getElementById("lost").innerHTML = bars(m.lost_reasons);
-  document.getElementById("disp").innerHTML = bars(m.dispositions);
-  document.getElementById("sources").innerHTML = `<table><tr><th>Source</th><th>Leads</th><th>Conversions</th><th>Rate</th></tr>` +
-    Object.entries(m.by_source).sort((x, y) => y[1].conversions / y[1].leads - x[1].conversions / x[1].leads).map(([s, v]) =>
-      `<tr><td>${esc(s)}</td><td>${v.leads}</td><td>${v.conversions}</td><td>${(100 * v.conversions / v.leads).toFixed(0)}%</td></tr>`).join("") + `</table>`;
-  document.getElementById("ai").innerHTML = `<table>
-    <tr><td>LLM calls</td><td>${a.llm_calls} (${a.failed_calls} failed, ${a.fallback_calls} via fallback)</td></tr>
-    <tr><td>Total AI cost</td><td>$${a.total_cost_usd}</td></tr>
-    <tr><td>Cost per conversation</td><td>$${a.cost_per_conversation_usd}</td></tr>
-    <tr><td>Cost per conversion</td><td>$${a.cost_per_conversion_usd}</td></tr>
-    <tr><td>Reply latency avg / p95</td><td>${(a.avg_turn_latency_ms / 1000).toFixed(1)}s / ${(a.p95_turn_latency_ms / 1000).toFixed(1)}s</td></tr>
-    <tr><td>Tool task completion</td><td>${a.task_completion_rate_pct}% of ${a.tool_calls + a.tool_errors} tool calls</td></tr>
-    <tr><td>Guardrail flags</td><td>${Object.entries(a.guardrail_flags).map(([k2, v]) => `${esc(k2)}: ${v}`).join(", ") || "none"} (${a.unreviewed_flags} unreviewed)</td></tr>
-    <tr><td>Price hallucination rate</td><td>${a.hallucination_rate_pct}% of replies (caught before sending unless unreviewed)</td></tr>
-    <tr><td>By model</td><td>${Object.entries(a.by_model).map(([k2, v]) => `${esc(k2)}: ${v.calls} calls, $${v.cost_usd}`).join("<br>")}</td></tr></table>`;
-  document.getElementById("hot").innerHTML = `<h3>Hot leads</h3>` + (m.hot_leads.map(h => `<div class="small"><a href="/console.html#${h.id}"><b>${esc(h.name)}</b></a> ${esc(h.company || "")} · score ${h.score} ${pill(h.status)}<div class="muted">${esc(h.next_action || "")}</div></div>`).join("") || '<p class="muted small">None</p>')
-    + `<h3>Upcoming follow-ups</h3>` + (m.followups.upcoming.map(u => `<div class="small">${fmtTime(u.scheduled_at)} · <span class="tag">${esc(u.channel)}</span> <a href="/console.html#${u.lead_id}">${esc(u.name)}</a> <span class="muted">${esc((u.reason || "").slice(0, 90))}</span></div>`).join("") || '<p class="muted small">None scheduled</p>');
+  const K = [
+    ["Conversion rate", r.conversion_rate + "%", `${f.converted_signup} signups from ${f.leads} leads`, "trend", "hero"],
+    ["Leads", f.leads, `${r.engagement_rate}% engaged`, "users", ""],
+    ["Demos / signups", `${f.demo_booked_or_better} / ${f.converted_signup}`, "demo booked or better", "calendar", ""],
+    ["Qualified rate", r.qualification_rate + "%", `${f.qualified} qualified`, "target", ""],
+    ["Open escalations", m.escalations.open, "waiting on a human", "alert", m.escalations.open ? "warn" : "ok"],
+    ["AI cost / conversion", "$" + a.cost_per_conversion_usd, `$${a.total_cost_usd} total`, "dollar", "ok"],
+    ["p95 reply latency", sec(a.p95_turn_latency_ms), `avg ${sec(a.avg_turn_latency_ms)}`, "clock", "info"],
+    ["AI failure rate", a.failure_rate_pct + "%", `${a.failed_calls} failed · ${a.fallback_calls} fallback`, "shield", a.failure_rate_pct > 5 ? "bad" : "ok"],
+  ];
+  $("kpis").innerHTML = K.map(([l, v, d, ic, c]) => `<div class="kpi ${c === "hero" ? "hero" : ""}">
+    <div class="l"><span class="icon-badge ${c === "hero" ? "" : c}">${icon(ic)}</span>${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+
+  const stages = [["Leads", f.leads], ["Engaged", f.engaged], ["Qualified", f.qualified], ["Demo booked+", f.demo_booked_or_better], ["Signed up", f.converted_signup]];
+  const top = Math.max(f.leads, 1);
+  $("funnel").innerHTML = `<div class="funnel">` + stages.map(([k, v], i) =>
+    (i ? `<div class="fdrop"><span></span><span>${icon("arrow")}${pct(v, stages[i - 1][1])}% of ${stages[i - 1][0].toLowerCase()}</span></div>` : "") +
+    `<div class="fstage" data-tip="<b>${k}</b><br>${v} leads · ${pct(v, top)}% of all leads"><div class="lbl">${k}</div><div class="track"><div class="fill" style="--w:${(100 * v / top).toFixed(1)}%"></div></div><div class="n">${v}</div></div>`).join("") + `</div>
+    <div class="foot-stats"><span class="tag">Lost <b>${f.lost}</b></span><span class="tag">Opted out <b>${f.opted_out}</b></span><span class="tag">With human <b>${f.needs_human}</b></span><span class="tag">Opt-out rate <b>${r.opt_out_rate}%</b></span></div>`;
+
+  const plans = {}; for (const [k2, v] of Object.entries(m.plan_interest)) plans[`${k2} · ${m.plan_conversions[k2] || 0} conv.`] = v;
+  $("plans").innerHTML = bars(plans);
+  $("objections").innerHTML = bars(m.objections);
+  $("lost").innerHTML = bars(m.lost_reasons);
+  $("disp").innerHTML = bars(m.dispositions);
+
+  const src = Object.entries(m.by_source).sort((x, y) => y[1].conversions / y[1].leads - x[1].conversions / x[1].leads);
+  const maxRate = Math.max(...src.map(([, v]) => v.conversions / v.leads), 0.01);
+  $("sources").innerHTML = src.length ? `<div class="table-wrap"><table><thead><tr><th>Source</th><th>Leads</th><th>Conv.</th><th>Rate</th></tr></thead><tbody>` +
+    src.map(([s, v]) => { const rt = v.conversions / v.leads; return `<tr><td><b style="text-transform:capitalize">${esc(s.replace(/_/g, " "))}</b></td><td>${v.leads}</td><td>${v.conversions}</td>
+      <td><div class="rate" data-tip="${esc(s)}: ${(100 * rt).toFixed(0)}% conversion"><div class="track"><div class="fill" style="width:${(100 * rt / maxRate).toFixed(0)}%"></div></div><b>${(100 * rt).toFixed(0)}%</b></div></td></tr>`; }).join("") + `</tbody></table></div>` : empty("No data yet");
+
+  $("aihint").textContent = `${a.llm_calls} LLM calls`;
+  const flags = Object.entries(a.guardrail_flags).map(([k2, v]) => `${k2.replace(/_/g, " ")}: ${v}`).join(", ") || "none";
+  $("ai").innerHTML = `<div class="aistats">
+      <div class="fact"><small>Total AI cost</small><b>$${a.total_cost_usd}</b><div class="d">$${a.cost_per_conversation_usd} per conversation</div></div>
+      <div class="fact"><small>Reply latency</small><b>${sec(a.avg_turn_latency_ms)}</b><div class="d">p95 ${sec(a.p95_turn_latency_ms)}</div></div>
+      <div class="fact"><small>Tool task completion</small><b>${a.task_completion_rate_pct}%</b><div class="d">of ${a.tool_calls + a.tool_errors} tool calls</div></div>
+      <div class="fact"><small>Price hallucination rate</small><b>${a.hallucination_rate_pct}%</b><div class="d">caught pre-send unless unreviewed</div></div>
+    </div>
+    <h3>Guardrail flags</h3><p class="small" style="margin:0">${esc(flags)} <span class="muted">· ${a.unreviewed_flags} unreviewed</span></p>
+    <h3>By model</h3>${table(Object.entries(a.by_model).map(([k2, v]) => ({ model: k2, calls: v.calls, cost: "$" + v.cost_usd })), ["model", "calls", "cost"], { model: v => `<code>${esc(v)}</code>` })}`;
+
+  $("hot").innerHTML = `<h3 style="margin-top:0">Hot leads</h3>` + (m.hot_leads.map(h => `<div class="hot">${avatar(h.name)}
+      <div class="who"><b><a href="/console.html#${h.id}">${esc(h.name)}</a> <span class="muted" style="font-weight:400">${esc(h.company || "")}</span></b><small>${esc(h.next_action || "")}</small></div>
+      ${pill(h.status)}${ring(h.score, 36)}</div>`).join("") || empty("No hot leads"))
+    + `<h3>Upcoming follow-ups</h3>` + (m.followups.upcoming.map(u => `<div class="tl"><span class="when" data-tip="${esc(fmtTime(u.scheduled_at))}">${ago(u.scheduled_at)}</span>
+      <span class="tag">${icon(u.channel === "sms" ? "phone" : "mail")}${esc(u.channel)}</span><div style="min-width:0"><a href="/console.html#${u.lead_id}"><b>${esc(u.name)}</b></a> <span class="muted">${esc((u.reason || "").slice(0, 100))}</span></div></div>`).join("") || empty("None scheduled", "calendar"));
+
   const reps = await api("/api/reports");
-  document.getElementById("reports").innerHTML = reps.map(x => `<option value="${x.id}">${x.report_date} (#${x.id})</option>`).join("");
-  if (reps.length) showReport(reps[0].id); else document.getElementById("report").innerHTML = '<p class="muted">No report yet. Click "Generate report now".</p>';
+  $("reports").innerHTML = reps.map(x => `<option value="${x.id}">${x.report_date} (#${x.id})</option>`).join("");
+  if (reps.length) showReport(reps[0].id); else $("report").innerHTML = empty("No report yet. Click “Generate report now”.", "file");
 }
-async function showReport(id) { const r = await api(`/api/reports/${id}`); document.getElementById("report").innerHTML = md(r.markdown); }
+async function showReport(id) { const r = await api(`/api/reports/${id}`); $("report").innerHTML = md(r.markdown); }
 async function gen() {
-  const b = document.getElementById("genbtn"); b.disabled = true; b.textContent = "Generating…";
-  try { await api("/api/reports/generate", { method: "POST" }); await load(); } catch (e) { alert(e.message); }
-  b.disabled = false; b.textContent = "Generate report now";
+  const b = $("genbtn"); b.disabled = true; b.innerHTML = icon("sparkles") + "Generating…";
+  try { await api("/api/reports/generate", { method: "POST" }); await load(); toast("Daily report generated"); } catch (e) { toast(e.message, "bad"); }
+  b.disabled = false; b.innerHTML = icon("sparkles") + "Generate report now";
 }
 load();
 </script>

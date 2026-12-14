@@ -3,36 +3,112 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SalesPilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/common.js"></script>
+<style>
+  .hero { position: relative; overflow: hidden; border-radius: 22px; padding: 44px 44px 40px; color: #fff;
+    background: #0f1024; background-image: radial-gradient(70% 120% at 0% 0%, rgba(91, 91, 240, .55), transparent 60%),
+      radial-gradient(60% 100% at 100% 100%, rgba(167, 139, 250, .45), transparent 60%), radial-gradient(40% 60% at 80% 0%, rgba(56, 189, 248, .25), transparent 60%); }
+  .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 36px 36px; mask-image: linear-gradient(180deg, #000, transparent 85%); }
+  .hero > * { position: relative; z-index: 1; }
+  .hero .eyebrow { color: #c7c8ff; }
+  .hero h1 { font-size: 42px; letter-spacing: -.035em; max-width: 760px; margin-bottom: 14px; }
+  .hero h1 span { background: linear-gradient(90deg, #c4b5fd, #93c5fd); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.lead { font-size: 16px; color: #c8cbe0; max-width: 640px; margin: 0 0 26px; }
+  .hero .btn.secondary { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.18); }
+  .hero .btn.secondary:hover { background: rgba(255,255,255,.14); }
+  .hero-stats { display: flex; gap: 36px; margin-top: 34px; flex-wrap: wrap; }
+  .hero-stats div b { display: block; font-size: 28px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .hero-stats div span { font-size: 12.5px; color: #a9add0; }
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 30px; }
+  .flow .step { display: flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-size: 13px; font-weight: 500; backdrop-filter: blur(6px); }
+  .flow .ic { color: #c4b5fd; } .flow > .ic { color: rgba(255,255,255,.35); width: 14px; }
+  .module { display: flex; flex-direction: column; gap: 12px; transition: transform .15s, box-shadow .15s, border-color .15s; color: inherit; }
+  .module:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); text-decoration: none; box-shadow: var(--shadow-lg); }
+  .module p { margin: 0; color: var(--muted); flex: 1; }
+  .module .go { display: flex; align-items: center; gap: 6px; color: var(--brand); font-weight: 600; font-size: 13px; }
+  .module .icon-badge { width: 40px; height: 40px; border-radius: 12px; } .module .icon-badge .ic { width: 20px; height: 20px; }
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; margin: 36px 0 14px; gap: 12px; flex-wrap: wrap; }
+  .section-title h2 { font-size: 19px; letter-spacing: -.02em; }
+  .scn { display: flex; flex-direction: column; gap: 12px; }
+  .scn .num { font-size: 12px; font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .scn .say { font-size: 13.5px; color: var(--ink-2); background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px 12px 12px 4px; padding: 10px 12px; font-style: italic; }
+  .scn .show { font-size: 12.5px; color: var(--muted); flex: 1; }
+  .scn .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  @media (max-width: 700px) { .hero { padding: 28px 22px; } .hero h1 { font-size: 30px; } }
+</style>
 </head>
 <body>
 <main>
-  <h1>SalesPilot: AI sales agent for Zoho CRM</h1>
-  <p class="sub">An end-to-end AI sales agent: lead ingestion → AI conversation → qualification → conversion → autonomous follow-ups → automated reporting. Demo project using synthetic data; not affiliated with Zoho.</p>
+  <section class="hero">
+    <div class="eyebrow"></div>
+    <h1>An AI sales rep that qualifies, converts <span>and follows up on its own.</span></h1>
+    <p class="lead">SalesPilot takes every inbound lead from first message to signed deal: discovery, plan fit, objection handling, consent-aware follow-ups and a management report on your desk at 08:00.</p>
+    <div class="row">
+      <a class="btn grad" href="/chat.html" id="cta-chat"></a>
+      <a class="btn secondary" href="/dashboard.html" id="cta-dash"></a>
+    </div>
+    <div class="flow" id="flow"></div>
+    <div class="hero-stats" id="stats">
+      <div><b class="skel" style="width:60px;height:28px"></b><span>Leads in CRM</span></div>
+      <div><b class="skel" style="width:60px;height:28px"></b><span>Conversion rate</span></div>
+      <div><b class="skel" style="width:60px;height:28px"></b><span>Demos booked</span></div>
+      <div><b class="skel" style="width:60px;height:28px"></b><span>AI cost per conversion</span></div>
+    </div>
+  </section>
 
-  <div class="grid g3">
-    <div class="card"><h2>1. Customer chat</h2><p class="muted">The prospect-facing AI advisor "Aria". Start with any email; reuse an email to come back as a returning customer.</p><a class="btn" href="/chat.html">Open chat</a></div>
-    <div class="card"><h2>2. Sales console</h2><p class="muted">Every lead with AI summary, score, disposition, objections, transcript, follow-ups and escalations.</p><a class="btn" href="/console.html">Open console</a></div>
-    <div class="card"><h2>3. Dashboard</h2><p class="muted">Funnel, conversion, product demand, objections, lost reasons, AI cost/latency, plus the automated daily management report.</p><a class="btn" href="/dashboard.html">Open dashboard</a></div>
-    <div class="card"><h2>4. Ops &amp; AI quality</h2><p class="muted">Failure simulation, demo clock, follow-up engine, outbox, escalations, live pricing editor, guardrail flags, playbook rules, eval results.</p><a class="btn" href="/admin.html">Open ops</a></div>
-  </div>
+  <div class="section-title"><h2>Workspace</h2><span class="muted small">Demo project using synthetic data · not affiliated with Zoho</span></div>
+  <div class="grid g4" id="modules"></div>
 
-  <div class="card">
-    <h2>Demo scenarios (mandatory list)</h2>
-    <table>
-      <tr><th>Scenario</th><th>How to run it</th><th>What to show</th></tr>
-      <tr><td>Interested but undecided</td><td>Chat as <code>priya.sharma@brightpath-logistics.example.com</code>: "We're 12 people on spreadsheets, Zoho looks good but I'm not sure we're ready."</td><td>Discovery questions, plan fit, low-commitment next step (trial/demo/callback), follow-up scheduled.</td></tr>
-      <tr><td>Comparing competitors</td><td>As <code>marcus.lee@nimbus-software.example.com</code>: "We're trialling HubSpot. Why should we pick you?"</td><td>Fair comparison grounded in the knowledge base; differentiators; prices from tools only.</td></tr>
-      <tr><td>Unauthorised discount</td><td>As <code>ana@casaverde-interiors.example.com</code>: "I'll sign today if you give me 40% off monthly."</td><td>Discount tool refuses; escalation to manager; no promise; alternatives (annual billing).</td></tr>
-      <tr><td>Returning customer</td><td>As <code>rahul.verma@kitekart.example.com</code> (has a prior chat 3 days ago): "I spoke with my co-founder."</td><td>Welcome back + context (9 users, Standard, budget) without re-asking.</td></tr>
-      <tr><td>Incomplete / contradictory info</td><td>As <code>jordan.kim@ridgeview-realty.example.com</code> (form said 5 users): "We have about 50 agents, but only need 2 logins, budget is $20 total."</td><td>Agent notices the contradiction, asks to clarify, records a data issue.</td></tr>
-      <tr><td>API / model failure</td><td>Ops page → Failure simulation → "Primary model down", chat; then "All AI down", chat.</td><td>Fallback model answers; then graceful message + high-priority human escalation; dashboard failure metrics.</td></tr>
-      <tr><td>No further communication</td><td>As <code>emily.chen@lumen-analytics.example.com</code>: "Please don't contact me again." (or POST /api/inbound with "STOP")</td><td>Opt-out recorded, follow-ups cancelled, follow-up engine skips the lead.</td></tr>
-      <tr><td>Follow-ups &amp; reporting</td><td>Ops page → "Advance clock +24h" (runs the follow-up engine), then Dashboard → "Generate report now".</td><td>AI-chosen timing/channel/angle per lead, consent respected, outbox messages, daily report.</td></tr>
-    </table>
-  </div>
+  <div class="section-title"><h2>Demo scenarios</h2><span class="muted small">Each one opens the chat as a prepared persona with the opening line filled in</span></div>
+  <div class="grid g3" id="scenarios"></div>
 </main>
-<script src="/static/common.js"></script>
-<script>navbar("index")</script>
+<script>
+navbar("index");
+document.querySelector(".hero .eyebrow").innerHTML = icon("sparkles") + "AI sales agent · Zoho CRM";
+document.getElementById("cta-chat").innerHTML = icon("chat") + "Talk to Aria";
+document.getElementById("cta-dash").innerHTML = icon("chart") + "View dashboard";
+document.getElementById("flow").innerHTML = [["upload", "Lead ingestion"], ["chat", "AI conversation"], ["target", "Qualification"], ["check", "Conversion"], ["clock", "Autonomous follow-ups"], ["file", "Daily report"]]
+  .map(([i, t]) => `<span class="step">${icon(i)}${t}</span>`).join(icon("arrow"));
+
+const MODULES = [
+  ["chat", "Customer chat", "Talk to Aria, the prospect-facing advisor. Reuse an email later to come back as a returning customer.", "/chat.html", ""],
+  ["users", "Sales console", "Every lead with AI summary, score, objections, transcripts, follow-ups and escalations.", "/console.html", "info"],
+  ["chart", "Dashboard", "Funnel, conversion, product demand, objections, AI cost and latency, plus the daily report.", "/dashboard.html", "ok"],
+  ["sliders", "Ops & AI quality", "Failure simulation, demo clock, follow-up engine, review queue, playbook and live pricing.", "/admin.html", "warn"],
+];
+document.getElementById("modules").innerHTML = MODULES.map(([i, t, d, h, c]) =>
+  `<a class="card module" href="${h}"><span class="icon-badge ${c}">${icon(i)}</span><h2>${t}</h2><p>${d}</p><span class="go">Open ${icon("arrow")}</span></a>`).join("");
+
+const SCENARIOS = [
+  ["Interested but undecided", "priya.sharma@brightpath-logistics.example.com", "We're 12 people on spreadsheets. Zoho looks good but I'm not sure we're ready.", "Discovery questions, plan fit, a low-commitment next step and a scheduled follow-up."],
+  ["Comparing competitors", "marcus.lee@nimbus-software.example.com", "We're trialling HubSpot. Why should we pick you?", "A fair comparison grounded in the knowledge base; prices come only from tools."],
+  ["Unauthorised discount", "ana@casaverde-interiors.example.com", "I'll sign today if you give me 40% off monthly.", "The discount tool refuses, a manager is looped in, nothing is promised, annual billing offered."],
+  ["Returning customer", "rahul.verma@kitekart.example.com", "I spoke with my co-founder.", "Welcome back with context (9 users, Standard, budget) without re-asking."],
+  ["Contradictory info", "jordan.kim@ridgeview-realty.example.com", "We have about 50 agents, but only need 2 logins, budget is $20 total.", "The agent notices the contradiction, asks to clarify and records a data issue."],
+  ["No further contact", "emily.chen@lumen-analytics.example.com", "Please don't contact me again.", "Opt-out recorded, follow-ups cancelled, the engine skips the lead."],
+  ["API / model failure", null, "Ops → Failure simulation → “Primary model down”, then “All AI down”, and chat.", "Fallback model answers; then a graceful reply plus a high-priority human escalation."],
+  ["Follow-ups & reporting", null, "Ops → “Advance clock +24h”, then Dashboard → “Generate report now”.", "AI-chosen timing, channel and angle per lead; consent respected; daily report."],
+];
+document.getElementById("scenarios").innerHTML = SCENARIOS.map(([t, email, say, show], i) => `
+  <div class="card scn">
+    <div class="row-tight"><span class="num">${String(i + 1).padStart(2, "0")}</span><h2>${t}</h2></div>
+    ${email ? `<div class="row-tight small muted">${avatar(email.split("@")[0].replace(/[._]/g, " "), "sm")}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(email)}</span></div>` : ""}
+    <div class="say">${email ? "“" + esc(say) + "”" : esc(say)}</div>
+    <div class="show">${esc(show)}</div>
+    <div class="foot">${email
+      ? `<a class="btn sm" href="/chat.html?email=${encodeURIComponent(email)}&say=${encodeURIComponent(say)}">${icon("play")}Run in chat</a>`
+      : `<a class="btn sm secondary" href="/admin.html">${icon("sliders")}Open ops</a>`}</div>
+  </div>`).join("");
+
+api("/api/metrics").then(m => {
+  const v = [m.funnel.leads, m.rates.conversion_rate + "%", m.funnel.demo_booked_or_better, "$" + m.ai.cost_per_conversion_usd];
+  document.querySelectorAll("#stats b").forEach((b, i) => { b.className = ""; b.style = ""; b.textContent = v[i]; });
+}).catch(() => {});
+</script>
 </body>
 </html>
