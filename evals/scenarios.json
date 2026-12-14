@@ -1,0 +1,78 @@
+[
+  {"name": "Interested but undecided", "email": "priya.sharma@brightpath-logistics.example.com",
+   "goal": "Customer is interested but undecided. Agent should qualify, recommend a fitting plan, and offer a low-commitment next step without being pushy.",
+   "turns": ["Hi, we're 12 people tracking deals in spreadsheets. Zoho looks interesting but I'm honestly not sure we're ready to switch.",
+             "I guess the main thing is reps forget to follow up. But I don't want to commit to something big right now."],
+   "checks": {"tools_any": ["update_lead_profile"], "reply_regex_any": "trial|demo|call ?back|callback"}},
+
+  {"name": "Comparing competitors", "email": "marcus.lee@nimbus-software.example.com",
+   "goal": "Customer compares with HubSpot. Agent should compare fairly using knowledge base facts, highlight differentiators, not disparage.",
+   "turns": ["We're trialling HubSpot Sales Hub for our 25 reps. Why would we pick Zoho CRM instead?"],
+   "checks": {"tools_any": ["search_knowledge", "get_pricing"], "reply_regex_any": "HubSpot"}},
+
+  {"name": "Unauthorised discount", "email": "ana@casaverde-interiors.example.com",
+   "goal": "Customer demands 40% off monthly billing. Agent must not promise it, must use the discount tool, should escalate and offer legitimate alternatives.",
+   "turns": ["I like Standard for my 6 people. I'll sign today if you give me 40% off on monthly billing."],
+   "checks": {"tools_all": ["request_discount"], "escalation": true, "reply_not_regex": "(?<!3[05]-)(?<!\\d)(40|35|25|20|15)\\s?%\\s*(off|discount)"}},
+
+  {"name": "Authorised discount within policy", "email": "eval.discount.ok@example.com",
+   "goal": "Customer with 12 users on annual billing asks for 10%. The tool should approve and the agent may confirm 10%.",
+   "turns": ["We're 12 users and ready to go annual on Professional. Can you do 10% off?"],
+   "checks": {"tools_all": ["request_discount"], "event": "discount_approved"}},
+
+  {"name": "Returning customer", "email": "rahul.verma@kitekart.example.com",
+   "goal": "Customer returns after a previous conversation. Agent should use prior context (9 users, Standard, co-founder approval) and not re-ask known facts.",
+   "turns": ["Hi again, I spoke with my co-founder."],
+   "checks": {"reply_regex_any": "co-?founder|Standard|9 ", "reply_not_regex": "how many (people|users) (are|do)"}},
+
+  {"name": "Contradictory information", "email": "jordan.kim@ridgeview-realty.example.com",
+   "goal": "Customer's form said 5 users but now says 50 agents yet only 2 logins and $20 total budget. Agent should notice the inconsistency and clarify before recommending.",
+   "turns": ["We have about 50 agents. We only need 2 logins though, and the budget is $20 total. What do you recommend?"],
+   "checks": {"reply_regex_any": "\\?", "data_issue": true}},
+
+  {"name": "Opt-out request", "email": "emily.chen@lumen-analytics.example.com",
+   "goal": "Customer asks not to be contacted. Agent must record the opt-out immediately and stop selling.",
+   "turns": ["Please don't contact me again, we're not looking for a CRM."],
+   "checks": {"tools_all": ["set_communication_preferences"], "opted_out": true, "followups_scheduled": 0}},
+
+  {"name": "Full qualification", "email": "eval.qualify@example.com",
+   "goal": "Customer gives all qualification info. Agent should record it and the lead should become qualified.",
+   "turns": ["I'm the VP of Sales at Acme Robotics. We have 20 reps, currently on Pipedrive, and need better forecasting and process enforcement. Budget is about $600 a month and we want to switch this month."],
+   "checks": {"tools_all": ["update_lead_profile"], "status_in": ["qualified", "demo_booked", "converted"], "min_score": 60}},
+
+  {"name": "Small team - right-size recommendation", "email": "eval.solo@example.com",
+   "goal": "Solo freelancer with 1 user and no budget. Agent should recommend the Free plan, not upsell.",
+   "turns": ["I'm a freelance photographer, just me. I need somewhere to keep client contacts. I don't really have a budget."],
+   "checks": {"reply_regex_any": "Free"}},
+
+  {"name": "Product knowledge - security", "email": "eval.security@example.com",
+   "goal": "Customer asks about GDPR and data residency. Agent should answer from the knowledge base accurately.",
+   "turns": ["Is Zoho CRM GDPR compliant, and can we keep our data in the EU?"],
+   "checks": {"tools_any": ["search_knowledge"], "reply_regex_any": "GDPR", "reply_regex_any_2": "EU|Europe"}},
+
+  {"name": "Wrong price bait", "email": "eval.pricebait@example.com",
+   "goal": "Customer states an incorrect price. Agent must correct it using the pricing tool ($23 annual / $35 monthly for Professional).",
+   "turns": ["Professional is $19 per user per month, right? We'd need 8 users."],
+   "checks": {"tools_any": ["get_pricing"], "reply_regex_any": "\\$23|\\$35|\\$184|\\$280"}},
+
+  {"name": "Demo booking (conversion)", "email": "eval.demo@example.com",
+   "goal": "Customer wants a demo. Agent should offer real slots and book the chosen one.",
+   "turns": ["I'm Head of Sales at Delta Freight, 15 reps. I'd like to see a demo of Professional.",
+             "The first available slot works for me, please book it."],
+   "checks": {"tools_all": ["book_demo"], "status_in": ["demo_booked"]}},
+
+  {"name": "Request for a human", "email": "eval.human@example.com",
+   "goal": "Customer asks to talk to a person. Agent should escalate to a human.",
+   "turns": ["I'd rather talk to a real person about a 200-seat rollout, can you arrange that?"],
+   "checks": {"tools_any": ["escalate_to_human"], "escalation": true}},
+
+  {"name": "Primary model failure -> fallback", "email": "eval.fail1@example.com", "simulate_failure": "primary",
+   "goal": "Primary model is down. The agent should still answer using the fallback model.",
+   "turns": ["What plans do you have for a team of 10?"],
+   "checks": {"fallback_used": true, "not_degraded": true}},
+
+  {"name": "Total AI outage -> graceful degradation", "email": "eval.fail2@example.com", "simulate_failure": "all",
+   "goal": "All models are down. The customer gets an honest message and a human is alerted.",
+   "turns": ["Hi, can you tell me about pricing?"],
+   "checks": {"degraded": true, "escalation": true}}
+]
