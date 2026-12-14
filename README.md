@@ -12,13 +12,13 @@ Reference business: **Zoho CRM** (B2B SaaS). All customer data is synthetic. Not
 python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-copy .env.example .env            # then put ONE API key in .env
+copy .env.example .env            # then put ONE API key in .env (deployed setup: GROQ_API_KEY)
 uvicorn app.main:app --reload --port 8000
 ```
 
 Open http://localhost:8000. With no key the app runs in **mock mode** (UI, reports and follow-ups work; replies are placeholders).
 
-Run the evaluation suite (needs a key): `python -m evals.run_evals`
+Run the evaluation suite (needs a key): `python -m evals.run_evals` (on the Groq free tier add `EVAL_PAUSE_S=30` to stay under rate limits)
 
 ## What's inside
 
@@ -63,7 +63,7 @@ The home page has a **demo script** for every mandatory scenario.
 - **Knowledge**: edit `data/kb/faq.md`.
 - **Agent behaviour**: Ops page → playbook rules (injected into the prompt), or `SYSTEM_PROMPT` in `app/agent.py`.
 - **Discount policy**: `discount_policy` in `products.json`; enforced in `tools._t_request_discount`.
-- **Model**: `PRIMARY_MODEL` / `FAST_MODEL` / `LLM_PROVIDER` in `.env`.
+- **Model**: `PRIMARY_MODEL` / `FAST_MODEL` / `LLM_PROVIDER` in `.env` (default on Groq: `openai/gpt-oss-120b` / `openai/gpt-oss-20b`).
 - **A new tool**: add a schema to `TOOLS` and a `_t_<name>` function in `app/tools.py`.
 
 ## API (selected)

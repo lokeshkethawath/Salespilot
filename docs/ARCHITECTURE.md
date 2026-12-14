@@ -30,7 +30,7 @@ flowchart LR
 | Agent loop | `app/agent.py` | System prompt + lead context, tool-use loop, fallback, guardrail self-correction, persistence |
 | Tools | `app/tools.py` | Business actions; **policy enforced in code** (discount limits, status transitions, consent, scoring) |
 | Guardrails | `app/guardrails.py` | Pre-send checks for invented prices and unauthorised discounts |
-| LLM layer | `app/llm.py` | Claude (native SDK) / OpenAI-compatible / Mock; cost + latency logging; failure simulation |
+| LLM layer | `app/llm.py` | Groq (OpenAI-compatible, the deployed provider) / OpenAI / Gemini / Claude (native SDK) / Mock; cost + latency logging; failure simulation |
 | Knowledge | `app/knowledge.py` | Live catalogue, TF-IDF retrieval, allowed price points |
 | Analyzer | `app/analyzer.py` | Conversation → structured CRM data; rule-based fallback |
 | Follow-up engine | `app/followups.py` | Plan (rules → AI), send due touches, consent re-check at send time |

@@ -15,6 +15,7 @@
 | Scale | SQLite + in-process scheduler thread; single instance | Not horizontally scalable | Postgres + a job queue + stateless API instances |
 | Security | No authentication on the console/ops pages | Fine for a demo, not for production | SSO + role-based access; PII encryption at rest |
 | Evals | 15 scenarios; LLM judge from the same model family | Limited coverage; possible judge bias | Grow from real failures; periodic human-labelled samples; cross-family judge |
+| Model provider | Groq free tier has tight per-minute token limits (HTTP 429 seen in testing); no prompt caching assumed in cost figures | Bursts of traffic push turns onto the fallback model or the canned reply | Paid Groq tier, or a second provider as cross-vendor fallback (the LLM layer already supports OpenAI/Gemini/Claude) |
 | Analysis cost | Analyzer runs after every turn | Small extra cost per turn | Debounce: analyze on conversation idle/end only |
 
 ## Next improvements by business impact
