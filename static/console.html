@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales console</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .split { display: grid; grid-template-columns: minmax(380px, 1fr) 1.3fr; gap: 16px; }
+  #list { max-height: 78vh; overflow-y: auto; }
+  @media (max-width: 1000px) { .split { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content:space-between">
+    <div><h1>Sales console</h1><p class="sub">Every lead, enriched automatically by the AI after each interaction.</p></div>
+    <div class="row">
+      <select id="filter" onchange="load()"><option value="">All statuses</option>
+        <option>new</option><option>engaged</option><option>qualified</option><option>demo_booked</option><option>converted</option>
+        <option>needs_human</option><option>lost</option><option>opted_out</option></select>
+      <label class="small"><input type="checkbox" id="seed" onchange="load()"> include synthetic history</label>
+      <button class="secondary" onclick="importSample()">Import sample leads</button>
+      <button onclick="document.getElementById('addform').style.display=''">+ Add lead</button>
+    </div>
+  </div>
+
+  <div id="addform" class="card" style="display:none">
+    <h2>Ingest a lead (same as POST /api/leads)</h2>
+    <div class="row">
+      <input id="f_name" placeholder="Name *"><input id="f_email" placeholder="Email *"><input id="f_company" placeholder="Company">
+      <input id="f_role" placeholder="Role"><input id="f_team_size" placeholder="Team size" type="number">
+      <input id="f_needs" placeholder="Needs" style="min-width:240px">
+      <label class="small"><input type="checkbox" id="f_consent_email" checked> email consent</label>
+      <label class="small"><input type="checkbox" id="f_consent_sms"> SMS consent</label>
+      <input id="f_phone" placeholder="Phone">
+      <button onclick="addLead()">Save</button>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="card" id="list"></div>
+    <div id="detail"><div class="card muted">Select a lead</div></div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+navbar("console");
+async function load() {
+  const st = document.getElementById("filter").value, seed = document.getElementById("seed").checked ? 1 : 0;
+  const leads = await api(`/api/leads?include_seed=${seed}` + (st ? `&status=${st}` : ""));
+  document.getElementById("list").innerHTML = `<table><tr><th>Lead</th><th>Status</th><th>Score</th><th>Plan</th></tr>` +
+    leads.map(l => `<tr class="click" onclick="show(${l.id})"><td><b>${esc(l.name || l.email)}</b><div class="small muted">${esc(l.company || "")} · ${esc(l.source || "")}</div></td>
+      <td>${pill(l.status)}</td><td>${l.score ?? 0}</td><td>${esc(l.interested_plan || "")}</td></tr>`).join("") + `</table>` +
+    (leads.length ? "" : `<p class="muted">No leads. Click "Import sample leads".</p>`);
+}
+
+async function show(id) {
+  location.hash = id;
+  const d = await api(`/api/leads/${id}`), l = d.lead;
+  const objs = JSON.parse(l.objections || "[]"), issues = JSON.parse(l.data_issues || "[]");
+  document.getElementById("detail").innerHTML = `
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(l.name)} · ${esc(l.company || "")}</h2>
+      <div class="row"><a class="btn" href="/chat.html?lead=${l.id}">Chat as this lead</a></div></div>
+    <p class="small muted">${esc(l.email)} ${l.phone ? "· " + esc(l.phone) : ""} · ${esc(l.role || "role unknown")} · team ${l.team_size ?? "?"} · ${esc(l.industry || "")}</p>
+    <div class="row">${pill(l.status)} <span class="tag">score ${l.score}</span> <span class="tag">intent: ${esc(l.intent || "-")}</span>
+      <span class="tag">sentiment: ${esc(l.sentiment || "-")}</span> <span class="tag">disposition: ${esc(l.disposition || "-")}</span>
+      <span class="tag">follow-ups sent: ${l.followup_count}</span></div>
+    <h3>AI summary</h3><p>${esc(l.summary || "No conversation yet")}</p>
+    <h3>Next action</h3><p>${esc(l.next_action || "-")}</p>
+    ${objs.length ? `<h3>Objections</h3>${objs.map(o => `<span class="tag">${esc(o.type)}: ${esc(o.detail)}</span>`).join(" ")}` : ""}
+    ${issues.length ? `<h3>Data issues</h3><ul>${issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+    ${l.lost_reason ? `<h3>Lost reason</h3><p>${esc(l.lost_reason)}</p>` : ""}
+    <h3>Consent</h3>
+    <div class="row small">
+      <label><input type="checkbox" ${l.consent_email ? "checked" : ""} onchange="consent(${l.id},'consent_email',this.checked)"> email</label>
+      <label><input type="checkbox" ${l.consent_sms ? "checked" : ""} onchange="consent(${l.id},'consent_sms',this.checked)"> SMS</label>
+      <label><input type="checkbox" ${l.opted_out ? "checked" : ""} onchange="consent(${l.id},'opted_out',this.checked)"> opted out</label>
+      <span class="muted">preferred: ${esc(l.preferred_channel)}</span>
+    </div>
+  </div>
+  <div class="card"><h2>Follow-ups</h2>${table(d.followups, ["scheduled_at", "channel", "status", "created_by", "reason"])}</div>
+  <div class="card"><h2>Messages sent (outbox)</h2>${d.outbox.map(o => `<div style="margin-bottom:8px"><span class="tag">${esc(o.channel)}</span> <b>${esc(o.subject || "")}</b> <span class="small muted">${fmtTime(o.created_at)}</span><pre>${esc(o.body)}</pre></div>`).join("") || '<p class="muted small">None</p>'}</div>
+  ${d.escalations.length ? `<div class="card"><h2>Escalations</h2>${table(d.escalations, ["created_at", "priority", "status", "reason"])}</div>` : ""}
+  ${d.flags.length ? `<div class="card"><h2>AI quality flags</h2>${table(d.flags, ["created_at", "kind", "status", "detail"])}</div>` : ""}
+  <div class="card"><h2>Conversations</h2>${d.conversations.map(c => `<h3>#${c.id} · ${esc(c.channel)} · ${fmtTime(c.started_at)}</h3>
+    ${c.summary ? `<p class="small muted">${esc(c.summary)}</p>` : ""}
+    <div class="transcript">${c.messages.map(m => `<div class="m ${m.role}">${esc(m.content)}</div>`).join("")}</div>`).join("") || '<p class="muted small">None</p>'}</div>
+  <div class="card"><h2>Activity log</h2>${table(d.events.map(e => ({ ...e, payload: e.payload.slice(0, 160) })), ["created_at", "type", "payload"])}</div>`;
+}
+
+function table(rows, cols) {
+  if (!rows.length) return `<p class="muted small">None</p>`;
+  return `<table><tr>${cols.map(c => `<th>${c.replace(/_/g, " ")}</th>`).join("")}</tr>` + rows.map(r =>
+    `<tr>${cols.map(c => `<td class="small">${c === "status" || c === "priority" ? pill(r[c]) : c.endsWith("_at") ? fmtTime(r[c]) : esc(r[c])}</td>`).join("")}</tr>`).join("") + `</table>`;
+}
+
+async function consent(id, k, v) { await api(`/api/leads/${id}/consent`, { body: { [k]: v ? 1 : 0 } }); show(id); load(); }
+async function importSample() { const r = await api("/api/leads/import_sample", { method: "POST" }); alert(`${r.created} leads imported`); load(); }
+async function addLead() {
+  const g = id => document.getElementById("f_" + id);
+  const body = { name: g("name").value, email: g("email").value, company: g("company").value || null, role: g("role").value || null,
+    team_size: g("team_size").value ? +g("team_size").value : null, needs: g("needs").value || null, phone: g("phone").value || null,
+    consent_email: g("consent_email").checked ? 1 : 0, consent_sms: g("consent_sms").checked ? 1 : 0 };
+  try { const r = await api("/api/leads", { body }); load(); show(r.lead.id); document.getElementById("addform").style.display = "none"; }
+  catch (e) { alert(e.message); }
+}
+load();
+if (location.hash) show(+location.hash.slice(1));
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ops and AI quality</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Operations &amp; AI quality</h1>
+  <p class="sub">Controls for the live demo, the autonomous follow-up engine, human review of AI behaviour and the learning loop.</p>
+
+  <div class="grid g3">
+    <div class="card"><h2>Failure simulation</h2>
+      <p class="small muted">Simulate a model/API outage to demonstrate recovery.</p>
+      <select id="fail" onchange="setFail()"><option value="none">Normal operation</option><option value="primary">Primary model down (use fallback)</option><option value="all">All AI down (graceful degradation)</option></select>
+    </div>
+    <div class="card"><h2>Demo clock &amp; follow-up engine</h2>
+      <p class="small muted" id="clock"></p>
+      <div class="row"><button onclick="advance(24)">Advance clock +24h</button><button class="secondary" onclick="advance(4)">+4h</button>
+        <button class="secondary" onclick="runCycle()">Run follow-up cycle now</button><button class="secondary" onclick="resetClock()">Reset clock</button></div>
+      <p class="small"><label><input type="checkbox" id="autopilot" onchange="setAuto()"> Autopilot (scheduler runs follow-ups every minute + daily report)</label></p>
+    </div>
+    <div class="card"><h2>Synthetic history</h2>
+      <p class="small muted">14 days of synthetic outcomes so the dashboard has volume.</p>
+      <div class="row"><button class="secondary" onclick="clearHist()">Clear synthetic history</button><button class="secondary" onclick="reseed()">Re-seed</button></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Last follow-up engine decisions</h2><div id="decisions" class="small muted">Run a cycle to see decisions.</div></div>
+
+  <div class="grid g2">
+    <div class="card"><h2>Follow-up queue</h2><div id="followups"></div></div>
+    <div class="card"><h2>Outbox (simulated e-mail / SMS)</h2><div id="outbox" style="max-height:480px;overflow-y:auto"></div></div>
+  </div>
+
+  <div class="card"><h2>Human escalation queue</h2><div id="esc"></div></div>
+
+  <div class="card"><h2>AI quality review queue (guardrail &amp; QA flags)</h2>
+    <p class="small muted">Flags come from (a) the pre-send guardrail (unverified prices, unauthorised discounts) and (b) the post-conversation AI quality audit. Reviewing a flag can create a playbook rule that the agent follows from its next reply onwards: the learning loop.</p>
+    <div id="flags"></div></div>
+
+  <div class="grid g2">
+    <div class="card"><h2>Playbook rules (injected into the agent's instructions)</h2>
+      <div class="row"><input id="rule" placeholder="e.g. Always mention the 15-day free trial when price is an objection" style="flex:1"><button onclick="addRule()">Add rule</button></div>
+      <div id="rules" style="margin-top:8px"></div></div>
+    <div class="card"><h2>Live product &amp; pricing catalogue</h2>
+      <p class="small muted">Edit and save. The agent reads this on every request, so changes apply to the next message with no restart.</p>
+      <textarea id="products" rows="16" style="font-family:monospace;font-size:12px"></textarea>
+      <div class="row" style="margin-top:8px"><button onclick="saveProducts()">Save catalogue</button><span id="psaved" class="small muted"></span></div></div>
+  </div>
+
+  <div class="card"><h2>Latest evaluation run</h2><div id="evals" class="small"></div></div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+navbar("admin");
+async function status() {
+  const s = await api("/api/status");
+  document.getElementById("fail").value = s.simulate_failure;
+  document.getElementById("autopilot").checked = s.autopilot === "on";
+  document.getElementById("clock").textContent = `Simulated now: ${fmtTime(s.now)} (offset +${s.clock_offset_hours}h)`;
+}
+async function setFail() { await api("/api/admin/settings", { body: { simulate_failure: document.getElementById("fail").value } }); location.reload(); }
+async function setAuto() { await api("/api/admin/settings", { body: { autopilot: document.getElementById("autopilot").checked ? "on" : "off" } }); }
+function showDecisions(r) {
+  document.getElementById("decisions").innerHTML = `<p>Sent ${r.sent} due follow-up(s). Planned ${r.decisions.length} lead(s):</p>` +
+    (r.decisions.length ? `<table><tr><th>Lead</th><th>Decision</th><th>Channel</th><th>Delay h</th><th>Decided by</th><th>Reason</th></tr>` +
+    r.decisions.map(d => `<tr><td>${esc(d.name)}</td><td>${pill(d.action)}</td><td>${esc(d.channel || "")}</td><td>${esc(d.delay_hours ?? "")}</td><td>${esc(d.by)}</td><td>${esc(d.reason)}</td></tr>`).join("") + `</table>` : "");
+}
+async function advance(h) { const r = await api("/api/admin/advance_clock", { body: { hours: h } }); showDecisions(r.followup_cycle); refresh(); }
+async function runCycle() { showDecisions(await api("/api/followups/run", { method: "POST" })); refresh(); }
+async function resetClock() { await api("/api/admin/reset_clock", { method: "POST" }); refresh(); }
+async function clearHist() { if (confirm("Remove synthetic history?")) { await api("/api/admin/clear_history", { method: "POST" }); refresh(); } }
+async function reseed() { await api("/api/admin/reseed_history", { method: "POST" }); refresh(); }
+
+async function refresh() {
+  status();
+  const fu = await api("/api/followups");
+  document.getElementById("followups").innerHTML = `<table><tr><th>When</th><th>Lead</th><th>Ch.</th><th>Status</th><th>By</th><th>Reason</th></tr>` +
+    fu.slice(0, 30).map(f => `<tr><td class="small">${fmtTime(f.scheduled_at)}</td><td><a href="/console.html#${f.lead_id}">${esc(f.name)}</a></td><td>${esc(f.channel)}</td><td>${pill(f.status)}</td><td class="small">${esc(f.created_by)}</td><td class="small">${esc((f.reason || "").slice(0, 120))}</td></tr>`).join("") + `</table>`;
+  const ob = await api("/api/outbox");
+  document.getElementById("outbox").innerHTML = ob.map(o => `<div style="margin-bottom:10px"><span class="tag">${esc(o.channel)}</span> to <b>${esc(o.to_addr || "")}</b> ${o.name ? "(" + esc(o.name) + ")" : ""} <span class="small muted">${fmtTime(o.created_at)}</span><div><b>${esc(o.subject || "")}</b></div><pre>${esc((o.body || "").slice(0, 900))}</pre></div>`).join("") || '<p class="muted small">Empty</p>';
+  const es = await api("/api/escalations");
+  document.getElementById("esc").innerHTML = `<table><tr><th>Created</th><th>Lead</th><th>Priority</th><th>Status</th><th>Reason</th><th></th></tr>` +
+    es.slice(0, 25).map(e => `<tr><td class="small">${fmtTime(e.created_at)}</td><td><a href="/console.html#${e.lead_id}">${esc(e.name || "-")}</a></td><td>${pill(e.priority)}</td><td>${pill(e.status)}</td><td class="small">${esc(e.reason)}</td><td>${e.status === "open" ? `<button class="secondary" onclick="resolveEsc(${e.id})">Resolve</button>` : ""}</td></tr>`).join("") + `</table>`;
+  const fl = await api("/api/flags");
+  document.getElementById("flags").innerHTML = fl.length ? `<table><tr><th>When</th><th>Lead</th><th>Kind</th><th>Status</th><th>Detail</th><th>Review</th></tr>` +
+    fl.map(f => `<tr><td class="small">${fmtTime(f.created_at)}</td><td>${f.lead_id ? `<a href="/console.html#${f.lead_id}">${esc(f.name)}</a>` : "-"}</td><td>${esc(f.kind)}</td><td>${pill(f.status)}</td><td class="small">${esc(f.detail)}</td>
+      <td>${f.status === "open" ? `<button class="secondary" onclick="review(${f.id},'confirmed_issue')">Confirm + add rule</button> <button class="secondary" onclick="review(${f.id},'false_positive')">False positive</button>` : ""}</td></tr>`).join("") + `</table>` : '<p class="muted small">No flags</p>';
+  const rules = await api("/api/playbook");
+  document.getElementById("rules").innerHTML = rules.map(r => `<div class="small" style="opacity:${r.active ? 1 : .4}">• ${esc(r.rule)} <span class="muted">(${esc(r.source)})</span> ${r.active ? `<a href="#" onclick="delRule(${r.id});return false">disable</a>` : "(disabled)"}</div>`).join("") || '<p class="muted small">No rules yet</p>';
+  const ev = await api("/api/evals/latest");
+  document.getElementById("evals").innerHTML = ev.summary ? `<p>Run at ${fmtTime(ev.created_at)}: <b>${ev.summary.passed}/${ev.summary.total}</b> scenarios passed (${ev.summary.pass_rate}%), avg quality ${ev.summary.avg_quality}/5, avg latency ${ev.summary.avg_latency_s}s, cost $${ev.summary.total_cost_usd}</p>` +
+    `<table><tr><th>Scenario</th><th>Result</th><th>Checks failed</th><th>Judge</th></tr>` + ev.results.map(x => `<tr><td>${esc(x.name)}</td><td>${x.passed ? pill("converted").replace("converted", "pass") : pill("lost").replace("lost", "fail")}</td><td>${esc(x.failed_checks.join("; "))}</td><td>${esc(x.judge?.quality ?? "")} ${esc(x.judge?.comment || "")}</td></tr>`).join("") + `</table>`
+    : '<p class="muted">No eval run yet. Run: <code>python -m evals.run_evals</code></p>';
+}
+async function resolveEsc(id) { await api(`/api/escalations/${id}/resolve`, { method: "POST" }); refresh(); }
+async function review(id, verdict) {
+  let rule = null;
+  if (verdict === "confirmed_issue") rule = prompt("Optional: write a playbook rule so the agent doesn't repeat this (leave blank to skip)");
+  await api(`/api/flags/${id}/review`, { body: { verdict, rule } }); refresh();
+}
+async function addRule() { const r = document.getElementById("rule"); if (r.value.trim()) { await api("/api/playbook", { body: { rule: r.value.trim() } }); r.value = ""; refresh(); } }
+async function delRule(id) { await api(`/api/playbook/${id}`, { method: "DELETE" }); refresh(); }
+async function loadProducts() { document.getElementById("products").value = JSON.stringify(await api("/api/products"), null, 2); }
+async function saveProducts() {
+  try { await api("/api/products", { method: "PUT", body: JSON.parse(document.getElementById("products").value) });
+    document.getElementById("psaved").textContent = "Saved " + new Date().toLocaleTimeString(); }
+  catch (e) { alert("Invalid JSON or save failed: " + e.message); }
+}
+refresh(); loadProducts();
+</script>
+</body>
+</html>

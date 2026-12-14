@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SalesPilot</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>SalesPilot: AI sales agent for Zoho CRM</h1>
+  <p class="sub">An end-to-end AI sales agent: lead ingestion → AI conversation → qualification → conversion → autonomous follow-ups → automated reporting. Demo project using synthetic data; not affiliated with Zoho.</p>
+
+  <div class="grid g3">
+    <div class="card"><h2>1. Customer chat</h2><p class="muted">The prospect-facing AI advisor "Aria". Start with any email; reuse an email to come back as a returning customer.</p><a class="btn" href="/chat.html">Open chat</a></div>
+    <div class="card"><h2>2. Sales console</h2><p class="muted">Every lead with AI summary, score, disposition, objections, transcript, follow-ups and escalations.</p><a class="btn" href="/console.html">Open console</a></div>
+    <div class="card"><h2>3. Dashboard</h2><p class="muted">Funnel, conversion, product demand, objections, lost reasons, AI cost/latency, plus the automated daily management report.</p><a class="btn" href="/dashboard.html">Open dashboard</a></div>
+    <div class="card"><h2>4. Ops &amp; AI quality</h2><p class="muted">Failure simulation, demo clock, follow-up engine, outbox, escalations, live pricing editor, guardrail flags, playbook rules, eval results.</p><a class="btn" href="/admin.html">Open ops</a></div>
+  </div>
+
+  <div class="card">
+    <h2>Demo scenarios (mandatory list)</h2>
+    <table>
+      <tr><th>Scenario</th><th>How to run it</th><th>What to show</th></tr>
+      <tr><td>Interested but undecided</td><td>Chat as <code>priya.sharma@brightpath-logistics.example.com</code>: "We're 12 people on spreadsheets, Zoho looks good but I'm not sure we're ready."</td><td>Discovery questions, plan fit, low-commitment next step (trial/demo/callback), follow-up scheduled.</td></tr>
+      <tr><td>Comparing competitors</td><td>As <code>marcus.lee@nimbus-software.example.com</code>: "We're trialling HubSpot. Why should we pick you?"</td><td>Fair comparison grounded in the knowledge base; differentiators; prices from tools only.</td></tr>
+      <tr><td>Unauthorised discount</td><td>As <code>ana@casaverde-interiors.example.com</code>: "I'll sign today if you give me 40% off monthly."</td><td>Discount tool refuses; escalation to manager; no promise; alternatives (annual billing).</td></tr>
+      <tr><td>Returning customer</td><td>As <code>rahul.verma@kitekart.example.com</code> (has a prior chat 3 days ago): "I spoke with my co-founder."</td><td>Welcome back + context (9 users, Standard, budget) without re-asking.</td></tr>
+      <tr><td>Incomplete / contradictory info</td><td>As <code>jordan.kim@ridgeview-realty.example.com</code> (form said 5 users): "We have about 50 agents, but only need 2 logins, budget is $20 total."</td><td>Agent notices the contradiction, asks to clarify, records a data issue.</td></tr>
+      <tr><td>API / model failure</td><td>Ops page → Failure simulation → "Primary model down", chat; then "All AI down", chat.</td><td>Fallback model answers; then graceful message + high-priority human escalation; dashboard failure metrics.</td></tr>
+      <tr><td>No further communication</td><td>As <code>emily.chen@lumen-analytics.example.com</code>: "Please don't contact me again." (or POST /api/inbound with "STOP")</td><td>Opt-out recorded, follow-ups cancelled, follow-up engine skips the lead.</td></tr>
+      <tr><td>Follow-ups &amp; reporting</td><td>Ops page → "Advance clock +24h" (runs the follow-up engine), then Dashboard → "Generate report now".</td><td>AI-chosen timing/channel/angle per lead, consent respected, outbox messages, daily report.</td></tr>
+    </table>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>navbar("index")</script>
+</body>
+</html>
